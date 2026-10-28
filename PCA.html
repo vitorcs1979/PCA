@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCA 2027 · Prefeitura de Laguna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --txt:#1b2430; --muted:#5d6878; --line:#e1e5eb; --soft:#f7f8fa;
+  --pri:#1F4E79; --pri-2:#173d5f; --pri-soft:#e8f0f8;
+  --ok:#2e7d32; --ok-soft:#e8f5e9; --warn:#a15c00; --warn-soft:#fff4e0; --err:#c62828; --err-soft:#fdecec;
+  --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+.topbar{background:var(--pri);color:#fff;position:sticky;top:0;z-index:20}
+.topbar .in{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.2px}
+.brand small{display:block;font-weight:400;opacity:.8;font-size:12px}
+.brand .logo{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.brand .logo svg{width:22px;height:22px}
+.topbar .sp{flex:1}
+.topbar .user{font-size:13px;text-align:right;line-height:1.3}
+.topbar .user b{display:block;font-weight:600}
+.topbar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.topbar button:hover{background:rgba(255,255,255,.22)}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:18px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn-pri:hover{background:var(--pri-2)}
+.btn-ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn-ok:hover{filter:brightness(.95);background:var(--ok)}
+.btn-danger{color:var(--err);border-color:#f2c4c4}
+.btn-danger:hover{background:var(--err-soft)}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--pri)}
+.btn-sm{padding:5px 10px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-cinza{background:#eef0f3;color:#475467}
+.b-azul{background:var(--pri-soft);color:var(--pri)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-err{background:var(--err-soft);color:var(--err)}
+.tile{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.tile svg{width:28px;height:28px}
+.tile.sm{width:38px;height:38px;border-radius:10px}
+.tile.sm svg{width:21px;height:21px}
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{font-size:18px}
+.aviso{border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px}
+.aviso.err{background:var(--err-soft);color:#7f1d1d;border:1px solid #f5c2c2}
+.aviso.warn{background:var(--warn-soft);color:#6b3d00;border:1px solid #f3d7a8}
+.aviso.ok{background:var(--ok-soft);color:#1b5e20;border:1px solid #c8e6c9}
+.aviso.info{background:var(--pri-soft);color:#173d5f;border:1px solid #cfe0f1}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;background:var(--soft)}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#fafbfc}
+.tbl-wrap{overflow-x:auto}
+.grid-org{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.org-card{padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:transform .08s,box-shadow .08s}
+.org-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,24,40,.1)}
+.org-card .nm{font-weight:600;line-height:1.3}
+.bar{height:6px;background:#eceff3;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.tabs button:disabled{opacity:.4;cursor:not-allowed}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-weight:500;margin-bottom:5px;font-size:14px}
+label.f>span em{color:var(--err);font-style:normal}
+.inp,select.inp,textarea.inp{width:100%;border:1px solid #cfd5dd;border-radius:8px;padding:9px 11px;background:#fff}
+.inp:focus{outline:2px solid #bcd3ea;border-color:var(--pri)}
+textarea.inp{min-height:76px;resize:vertical}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.fg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+.span2{grid-column:span 2}
+.res{border:1px solid var(--line);border-radius:8px;margin-top:8px;overflow:hidden}
+.res button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;cursor:pointer}
+.res button:last-child{border-bottom:0}
+.res button:hover{background:var(--pri-soft)}
+.res .t{font-weight:500}
+.res .s{font-size:12.5px;color:var(--muted)}
+.escolhido{display:flex;align-items:center;gap:12px;background:var(--pri-soft);border:1px solid #cfe0f1;border-radius:8px;padding:10px 12px}
+.pend{background:var(--warn-soft);border:1px solid #f3d7a8;border-radius:8px;padding:10px 14px;margin:6px 0 16px}
+.pend li{margin:6px 0}
+.texto-ia{border-left:3px solid var(--pri);padding-left:12px;margin-bottom:6px}
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:50}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:880px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal.sm{max-width:480px}
+.modal .hd{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal .bd{padding:18px 20px}
+.modal .ft{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap;background:var(--soft);border-radius:0 0 12px 12px}
+.x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+#toast div{background:#1b2430;color:#fff;padding:10px 16px;border-radius:8px;box-shadow:var(--shadow);max-width:92vw}
+#toast div.err{background:var(--err)}
+#toast div.ok{background:var(--ok)}
+.login{max-width:420px;margin:8vh auto 0}
+.vazio{text-align:center;padding:36px 16px;color:var(--muted)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite;vertical-align:-3px}
+@keyframes g{to{transform:rotate(360deg)}}
+.cards-m{display:none}
+.item-m{padding:12px 14px;border-bottom:1px solid var(--line)}
+.lim-ok{color:var(--ok)} .lim-warn{color:var(--warn)} .lim-err{color:var(--err)}
+.mt{margin-top:16px} .mb{margin-bottom:16px}
+@media (max-width:760px){
+  .fg,.fg3{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .tbl-itens{display:none}
+  .cards-m{display:block}
+  .topbar .user{display:none}
+  h1{font-size:19px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="modal-root"></div>
+<div id="confirm-root"></div>
+<script>
+"use strict";
+// -----------------------------------------------------------------------------
+// Configuração (chave pública do Supabase: pode ficar no navegador; a segurança
+// está nas regras do banco. A chave da OpenAI NÃO fica aqui.)
+// -----------------------------------------------------------------------------
+const CONFIG = {
+  url: "https://xoirbunjlmbtqwfurhha.supabase.co",
+  chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhvaXJidW5qbG1idHF3ZnVyaGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA0NTk1ODEsImV4cCI6MjA3NjAzNTU4MX0.rb4KUtIgUZ0ZDIWkOa5hWmcDsdIhq7BH3BSKiEuxQTo",
+};
+
+// -----------------------------------------------------------------------------
+// Utilitários
+// -----------------------------------------------------------------------------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const numBR = (v, d = 3) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: d });
+const parseBR = (s) => {
+  s = String(s ?? "").trim().replace(/[R$\s]/g, "");
+  if (!s) return NaN;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");   // 1.000 = mil
+  return Number(s);
+};
+const editNum = (v, casas = 0) => v == null ? "" : Number(v).toLocaleString("pt-BR", { useGrouping: false, minimumFractionDigits: casas, maximumFractionDigits: Math.max(casas, 3) });
+const dataBR = (d) => d ? new Date(d + (String(d).length === 10 ? "T12:00:00" : "")).toLocaleDateString("pt-BR") : "";
+const MESES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+function toast(msg, tipo = "") {
+  const d = document.createElement("div");
+  d.className = tipo; d.textContent = msg;
+  const box = $("#toast");
+  box.appendChild(d);
+  while (box.children.length > 2) box.firstElementChild.remove();   // no máximo 2 avisos na tela
+  setTimeout(() => d.remove(), tipo === "err" ? 7000 : 3500);
+}
+function erroMsg(e) {
+  const m = e?.message || String(e);
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/duplicate key|produtos_nome_uk/i.test(m)) return "Já existe um produto com esse nome. Procure por ele na busca.";
+  if (/row-level security/i.test(m)) return "Você não tem permissão para esta ação (o PCA pode já ter sido enviado).";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Sem conexão com o servidor. Verifique a internet.";
+  return m;
+}
+function abrirModal(html, { tamanho = "" } = {}) {
+  const root = $("#modal-root");
+  root.innerHTML = `<div class="overlay"><div class="modal ${tamanho}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const ov = $(".overlay", root);
+  ov.addEventListener("mousedown", (ev) => { if (ev.target === ov) fecharModal(); });
+  $$("[data-fechar]", root).forEach((b) => b.addEventListener("click", fecharModal));
+  return $(".modal", root);
+}
+function fecharModal() { $("#modal-root").innerHTML = ""; }
+// Confirmação em camada própria, para não fechar a janela que estiver aberta por baixo
+function confirmar(titulo, texto, { ok = "Confirmar", perigo = false, campo = null } = {}) {
+  return new Promise((resolve) => {
+    const root = $("#confirm-root");
+    root.innerHTML = `<div class="overlay" style="z-index:70"><div class="modal sm" role="alertdialog" aria-modal="true">
+      <div class="hd"><h2 style="margin:0">${esc(titulo)}</h2><span class="sp"></span><button class="x" data-cf="0">×</button></div>
+      <div class="bd"><p style="margin-top:0">${texto}</p>
+        ${campo ? `<label class="f"><span>${esc(campo)}</span><textarea class="inp" id="cf-campo"></textarea></label>` : ""}
+      </div>
+      <div class="ft"><button class="btn" data-cf="0">Cancelar</button><button class="btn ${perigo ? "btn-danger" : "btn-pri"}" id="cf-ok">${esc(ok)}</button></div>
+    </div></div>`;
+    const fim = (v) => { root.innerHTML = ""; resolve(v); };
+    $$("[data-cf]", root).forEach((b) => b.addEventListener("click", () => fim(null)));
+    $("#cf-ok", root).addEventListener("click", () => {
+      const v = campo ? $("#cf-campo", root).value.trim() : true;
+      if (campo && !v) { toast("Preencha o campo.", "err"); return; }
+      fim(v);
+    });
+  });
+}
+function carregando(el, txt = "Carregando...") { el.innerHTML = `<div class="vazio"><span class="spin"></span> ${esc(txt)}</div>`; }
+async function comBotao(btn, fn) {
+  const html = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${btn.textContent.trim()}`;
+  try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = html; }
+}
+
+// -----------------------------------------------------------------------------
+// Ícones dos órgãos (SVG)
+// -----------------------------------------------------------------------------
+const P = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const ICONES = {
+  predio: `<svg viewBox="0 0 24 24" ${P}><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10 12 4l9.5 6"/></svg>`,
+  moedas: `<svg viewBox="0 0 24 24" ${P}><ellipse cx="9" cy="6.5" rx="6" ry="2.5"/><path d="M3 6.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/><path d="M9 13v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4c0-1.4-2.7-2.5-6-2.5"/></svg>`,
+  livro: `<svg viewBox="0 0 24 24" ${P}><path d="M2.5 5.5C5.5 4 8.5 4 12 6.5c3.5-2.5 6.5-2.5 9.5-1v13c-3-1.5-6-1.5-9.5 1-3.5-2.5-6.5-2.5-9.5-1z"/><path d="M12 6.5v13"/></svg>`,
+  saude: `<svg viewBox="0 0 24 24" ${P}><path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"/></svg>`,
+  maos: `<svg viewBox="0 0 24 24" ${P}><circle cx="8" cy="7.5" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 20v-1.5a5.5 5.5 0 0 1 11 0V20M14 14.2a4.5 4.5 0 0 1 7.5 3.3V20"/></svg>`,
+  capacete: `<svg viewBox="0 0 24 24" ${P}><path d="M2.5 18.5h19M4.5 18.5v-3a7.5 7.5 0 0 1 15 0v3M10 8.2V5h4v3.2M7.5 10.5l1.5 3M16.5 10.5l-1.5 3"/></svg>`,
+  mapa: `<svg viewBox="0 0 24 24" ${P}><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>`,
+  peixe: `<svg viewBox="0 0 24 24" ${P}><path d="M2.5 12c3.5-5.5 10-6.5 14-3l5-3v12l-5-3c-4 3.5-10.5 2.5-14-3z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg>`,
+  farol: `<svg viewBox="0 0 24 24" ${P}><path d="M10 3h4l1 4H9zM9 7l-2 14h10L15 7M6 21h12M9.6 12h4.8M9 16.5h6M3.5 4.5 7 6M20.5 4.5 17 6"/></svg>`,
+  grafico: `<svg viewBox="0 0 24 24" ${P}><path d="M3 3v18h18M7 15l4-4 3 3 6-6M16 8h4v4"/></svg>`,
+  megafone: `<svg viewBox="0 0 24 24" ${P}><path d="M3 10v4l4 .8L17 19V5L7 9.2zM7 9.2v5.6M7.5 15l1 4.5h3l-1-3.6M20 9.5a3 3 0 0 1 0 5"/></svg>`,
+  mascaras: `<svg viewBox="0 0 24 24" ${P}><path d="M3 4h9v6.5a4.5 4.5 0 0 1-9 0z"/><path d="M12 9.5h9V16a4.5 4.5 0 0 1-9 0"/><path d="M5.5 8h1.2M8.5 8h1.2M14.5 13.5h1.2M17.5 13.5h1.2M5.8 11.5c.9.8 2.5.8 3.4 0M15 18c.9-.8 2.5-.8 3.4 0"/></svg>`,
+  folha: `<svg viewBox="0 0 24 24" ${P}><path d="M5 19.5C4.5 10.5 10 4.5 20 4.5c0 9.5-5.5 15.5-15 15z"/><path d="M5 19.5 13.5 11"/></svg>`,
+  coracao: `<svg viewBox="0 0 24 24" ${P}><path d="M12 20s-8-4.6-8-10.2A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg>`,
+  laguna: `<svg viewBox="0 0 24 24" ${P}><path d="M3 18c2 0 2-1.5 4.5-1.5S9.5 18 12 18s2.5-1.5 4.5-1.5S19 18 21 18M3 21.5c2 0 2-1.5 4.5-1.5S9.5 21.5 12 21.5s2.5-1.5 4.5-1.5 2.5 1.5 4.5 1.5M10.5 3h3l.8 3.5h-4.6zM9.8 6.5 8.8 15h6.4l-1-8.5"/></svg>`,
+};
+const tile = (o, sm = false) => `<div class="tile ${sm ? "sm" : ""}" style="background:${esc(o?.cor || "#1F4E79")}" aria-hidden="true">${ICONES[o?.icone] || ICONES.predio}</div>`;
+
+// -----------------------------------------------------------------------------
+// Textos fixos
+// -----------------------------------------------------------------------------
+const STATUS_PCA = {
+  em_elaboracao: ["Em elaboração", "b-azul"],
+  enviado: ["Enviado a Compras", "b-warn"],
+  devolvido: ["Devolvido para ajustes", "b-err"],
+  aprovado: ["Aprovado", "b-ok"],
+};
+const STATUS_JUST = { sem: ["Sem justificativa", "b-cinza"], gerada: ["Revisar e aprovar", "b-warn"], aprovada: ["Aprovada", "b-ok"] };
+const badge = (map, k) => { const [t, c] = map[k] || [k, "b-cinza"]; return `<span class="badge ${c}">${esc(t)}</span>`; };
+const FONTES = {
+  painel_precos: "Painel de Preços / PNCP (art. 23, §1º, I)",
+  contratacoes_similares: "Contratações similares de órgãos públicos no último ano (art. 23, §1º, II)",
+  midia_sitios: "Mídia especializada, tabelas oficiais ou sites (art. 23, §1º, III)",
+  cotacao_fornecedores: "Cotação com no mínimo 3 fornecedores (art. 23, §1º, IV)",
+  nfe: "Base de notas fiscais eletrônicas (art. 23, §1º, V)",
+  outro: "Outra fonte",
+};
+const FORMAS = { unica: "Entrega/execução única", parcelada: "Entregas parceladas", continua: "Uso contínuo no ano" };
+const PRIORIDADES = { alta: "Alta", media: "Média", baixa: "Baixa" };
+const PERGUNTAS = [
+  ["problema", "Qual problema ou necessidade da secretaria este item resolve? Onde e para que ele é usado?", true,
+    "Ex.: Os 32 veículos da secretaria fazem o transporte escolar e a fiscalização diária; sem combustível as rotas param."],
+  ["consequencia", "Por que isso precisa ser resolvido? O que acontece se não for comprado ou contratado?", true,
+    "Ex.: Interrupção do transporte de 1.200 alunos da zona rural."],
+  ["atendidos", "Quem ou o que será atendido?", false, "Ex.: 12 escolas, 30 veículos, 80 servidores, 4 eventos."],
+  ["calculo_quantidade", "Como chegou à quantidade?", true,
+    "Ex.: Consumo de 2026 foi de 3.000 L/mês; 3.000 x 12 = 36.000 L, mais 5% pela nova rota = 37.800 L."],
+  ["alternativas", "Existe outra forma de atender essa necessidade? Por que esta solução foi escolhida?", false,
+    "Ex.: Material já disponível na prefeitura, ata vigente, locação em vez de compra, solução de outro órgão."],
+  ["prazo", "Existe data, evento ou prazo em que o item precisa estar disponível? Há urgência? Qual o fato concreto?", false,
+    "Atenção: falta de estoque, contrato vencido ou falta de licitação não são urgência, são falta de planejamento."],
+  ["observacoes", "Algo mais que o Setor de Compras deva saber?", false, ""],
+];
+const TEXTOS = [
+  ["just_necessidade", "Necessidade (DFD/ETP)", "O problema, por que precisa ser resolvido e o que será atendido."],
+  ["just_objeto", "Objeto", "O que exatamente será adquirido ou contratado: especificação, unidade, quantidade, local."],
+  ["just_memoria_calculo", "Memória de cálculo da quantidade", ""],
+  ["just_estimativa_valor", "Estimativa do valor", "Valor unitário x quantidade e a fonte do preço (art. 23, §1º)."],
+  ["just_solucao", "Justificativa da solução escolhida", "Por que esta solução e quais alternativas foram avaliadas."],
+];
+const CAMPO_PEND = { necessidade: "Necessidade", objeto: "Objeto", memoria_calculo: "Memória de cálculo", estimativa_valor: "Estimativa do valor",
+  solucao_escolhida: "Solução escolhida", urgencia: "Urgência", dados_do_item: "Dados do item", geral: "Geral" };
+
+// -----------------------------------------------------------------------------
+// Acesso aos dados (Supabase). Em teste, window.__API_MOCK__ substitui esta camada.
+// -----------------------------------------------------------------------------
+function criarApi() {
+  const sb = window.supabase.createClient(CONFIG.url, CONFIG.chave);
+  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  async function invocar(nome, body) {
+    const { data, error } = await sb.functions.invoke(nome, { body });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); msg = j.erro || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    return data;
+  }
+  const ITEM_SEL = "*, produtos(nome, unidade_padrao)";
+  return {
+    async sessao() { const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+    async entrar(email, senha) { return ok(await sb.auth.signInWithPassword({ email, password: senha })).user; },
+    async sair() { await sb.auth.signOut(); },
+    async trocarSenha(nova) { ok(await sb.auth.updateUser({ password: nova })); ok(await sb.rpc("senha_trocada")); },
+    async perfil(uid) { return ok(await sb.from("perfis").select("*").eq("user_id", uid).maybeSingle()); },
+    async cadastros() {
+      const [orgaos, unidades, tipos, segmentos, parametros, limites] = await Promise.all([
+        sb.from("orgaos").select("*").eq("ativo", true).order("ordem"),
+        sb.from("unidades_medida").select("*").order("ordem"),
+        sb.from("tipos_conta").select("id, nome, segmento_id, ativo").order("id"),
+        sb.from("segmentos").select("id, nome, inciso_art75"),
+        sb.from("parametros").select("*"),
+        sb.from("parametros_limite").select("*"),
+      ]);
+      return { orgaos: ok(orgaos), unidades: ok(unidades), tipos: ok(tipos), segmentos: ok(segmentos),
+        parametros: ok(parametros), limites: ok(limites) };
+    },
+    async meuPca(ano) { return ok(await sb.rpc("meu_pca", { p_ano: ano })); },
+    async pcas(ano) { return ok(await sb.from("pca").select("*").eq("ano", ano)); },
+    async itens(pcaId) { return ok(await sb.from("pca_itens").select(ITEM_SEL).eq("pca_id", pcaId).order("created_at")); },
+    async itensAno(ano) {
+      return ok(await sb.from("pca_itens").select("*, produtos(nome), pca!inner(ano, status)").eq("pca.ano", ano).order("orgao_id").order("created_at"));
+    },
+    async buscarProdutos(q) { return ok(await sb.rpc("buscar_produtos", { q, lim: 10 })); },
+    async criarProduto(p) { return ok(await sb.from("produtos").insert(p).select("*").single()); },
+    async salvarItem(campos) {
+      const { id, ...resto } = campos;
+      if (id) return ok(await sb.from("pca_itens").update(resto).eq("id", id).select(ITEM_SEL).single());
+      return ok(await sb.from("pca_itens").insert(resto).select(ITEM_SEL).single());
+    },
+    async excluirItem(id) { ok(await sb.from("pca_itens").delete().eq("id", id)); },
+    async gerarJustificativa(itemId) { return invocar("ia", { acao: "justificativa", item_id: itemId }); },
+    async sugerirConta(texto) { return invocar("ia", { acao: "sugerir_conta", texto }); },
+    async enviarPca(id) { return ok(await sb.rpc("enviar_pca", { p_pca: id })); },
+    async analisarPca(id, status, obs) { return ok(await sb.rpc("analisar_pca", { p_pca: id, p_status: status, p_obs: obs || null })); },
+    async consolidado(ano) { return ok(await sb.rpc("consolidado_segmentos", { p_ano: ano })); },
+    async produtos() { return ok(await sb.from("produtos").select("*").order("nome")); },
+    async atualizarProduto(id, campos) { return ok(await sb.from("produtos").update(campos).eq("id", id).select("*").single()); },
+    async usuarios() { return ok(await sb.from("perfis").select("*").order("nome")); },
+    async adminUsuarios(body) { return invocar("admin-usuarios", body); },
+    async salvarParametro(chave, valor) { ok(await sb.from("parametros").update({ valor }).eq("chave", chave)); },
+    async salvarLimite(ano, inciso, valor) {
+      ok(await sb.from("parametros_limite").upsert({ ano, inciso, valor, base_legal: "Informado pelo Setor de Compras" }));
+    },
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Estado e navegação
+// -----------------------------------------------------------------------------
+const S = { api: null, user: null, perfil: null, cad: null, ano: 2027, view: "inicio", params: {} };
+const orgaoPor = (id) => S.cad?.orgaos.find((o) => o.id === id);
+const tipoPor = (id) => S.cad?.tipos.find((t) => t.id === id);
+const segPor = (id) => S.cad?.segmentos.find((s) => s.id === id);
+const param = (k) => S.cad?.parametros.find((p) => p.chave === k)?.valor;
+const ehCompras = () => ["compras", "admin"].includes(S.perfil?.papel);
+
+function ir(view, params = {}) { S.view = view; S.params = params; render(); window.scrollTo(0, 0); }
+
+function topbar() {
+  const o = orgaoPor(S.perfil?.orgao_id);
+  const papel = { admin: "Administrador", compras: "Setor de Compras", orgao: o?.nome_curto || "Órgão", pendente: "Acesso pendente" }[S.perfil?.papel] || "";
+  return `<header class="topbar"><div class="in">
+    <div class="brand"><div class="logo">${ICONES.laguna}</div><div>PCA ${S.ano}<small>Prefeitura Municipal de Laguna</small></div></div>
+    <span class="sp"></span>
+    ${S.user ? `<div class="user"><b>${esc(S.perfil?.nome || S.user.email)}</b>${esc(papel)}</div>
+      <button id="tb-senha" title="Trocar senha">Senha</button><button id="tb-sair">Sair</button>` : ""}
+  </div></header>`;
+}
+
+async function render() {
+  const app = $("#app");
+  if (!S.user) return renderLogin(app);
+  if (!S.perfil || S.perfil.papel === "pendente" || !S.perfil.ativo) {
+    app.innerHTML = topbar() + `<main class="wrap"><div class="card pad login"><h2>Acesso ainda não liberado</h2>
+      <p class="muted">Seu usuário existe, mas ainda não foi vinculado a uma secretaria ou fundação. Procure o Setor de Compras.</p></div></main>`;
+    ligarTopbar(); return;
+  }
+  if (S.perfil.trocar_senha) return renderTrocaSenha(app, true);
+  app.innerHTML = topbar() + `<main class="wrap" id="main"></main>`;
+  ligarTopbar();
+  const main = $("#main");
+  try {
+    if (!ehCompras()) return await viewMeuPca(main);
+    const tabs = [["inicio", "Órgãos"], ["consolidado", "Consolidado e limites"], ["produtos", "Produtos"], ["usuarios", "Usuários"], ["parametros", "Parâmetros"]];
+    const atual = S.view === "orgao" ? "inicio" : S.view;
+    main.innerHTML = `<nav class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${atual === k ? "on" : ""}">${t}</button>`).join("")}</nav><div id="cont"></div>`;
+    $$("[data-tab]", main).forEach((b) => b.addEventListener("click", () => ir(b.dataset.tab)));
+    const cont = $("#cont");
+    if (S.view === "orgao") return await viewOrgaoCompras(cont, S.params.orgao);
+    if (S.view === "consolidado") return await viewConsolidado(cont);
+    if (S.view === "produtos") return await viewProdutos(cont);
+    if (S.view === "usuarios") return await viewUsuarios(cont);
+    if (S.view === "parametros") return await viewParametros(cont);
+    return await viewPainel(cont);
+  } catch (e) {
+    main.innerHTML = `<div class="card pad"><div class="aviso err">${esc(erroMsg(e))}</div></div>`;
+  }
+}
+function ligarTopbar() {
+  $("#tb-sair")?.addEventListener("click", async () => { await S.api.sair(); S.user = null; S.perfil = null; render(); });
+  $("#tb-senha")?.addEventListener("click", () => renderTrocaSenha(null, false));
+}
+
+// -----------------------------------------------------------------------------
+// Login e senha
+// -----------------------------------------------------------------------------
+function renderLogin(app) {
+  app.innerHTML = topbar() + `<main class="wrap"><form class="card pad login" id="f-login">
+    <div class="row mb">${tile({ icone: "laguna", cor: "#1F4E79" })}<div><h1>Plano de Contratações Anual</h1>
+    <div class="muted small">Secretarias, fundações e Gabinete · Prefeitura de Laguna</div></div></div>
+    <label class="f"><span>E-mail</span><input class="inp" type="email" id="l-email" autocomplete="username" required></label>
+    <label class="f"><span>Senha</span><input class="inp" type="password" id="l-senha" autocomplete="current-password" required></label>
+    <button class="btn btn-pri" style="width:100%;justify-content:center" id="l-btn">Entrar</button>
+    <p class="hint" style="text-align:center">Esqueceu a senha? Peça ao Setor de Compras para redefinir.</p>
+  </form></main>`;
+  $("#f-login").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    await comBotao($("#l-btn"), async () => {
+      try {
+        S.user = await S.api.entrar($("#l-email").value.trim(), $("#l-senha").value);
+        await iniciarSessao();
+      } catch (e) { toast(erroMsg(e), "err"); }
+    });
+  });
+}
+function renderTrocaSenha(app, obrigatoria) {
+  const html = `<div class="hd"><h2 style="margin:0">${obrigatoria ? "Crie sua senha" : "Trocar senha"}</h2><span class="sp"></span>
+      ${obrigatoria ? "" : `<button class="x" data-fechar>×</button>`}</div>
+    <form class="bd" id="f-senha">
+      ${obrigatoria ? `<div class="aviso info" style="margin-top:0">Primeiro acesso: troque a senha provisória por uma senha só sua.</div><br>` : ""}
+      <label class="f"><span>Nova senha</span><input class="inp" type="password" id="s1" minlength="8" autocomplete="new-password" required></label>
+      <label class="f"><span>Repita a nova senha</span><input class="inp" type="password" id="s2" minlength="8" autocomplete="new-password" required></label>
+      <p class="hint">Mínimo de 8 caracteres.</p>
+      <div class="row"><span class="sp"></span><button class="btn btn-pri" id="s-btn">Salvar senha</button></div>
+    </form>`;
+  if (obrigatoria) { app.innerHTML = topbar() + `<main class="wrap"><div class="card login">${html}</div></main>`; ligarTopbar(); }
+  else abrirModal(html, { tamanho: "sm" });
+  $("#f-senha").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const a = $("#s1").value, b = $("#s2").value;
+    if (a.length < 8) return toast("A senha precisa ter pelo menos 8 caracteres.", "err");
+    if (a !== b) return toast("As senhas não conferem.", "err");
+    await comBotao($("#s-btn"), async () => {
+      try {
+        await S.api.trocarSenha(a);
+        S.perfil.trocar_senha = false;
+        toast("Senha alterada.", "ok");
+        if (obrigatoria) render(); else fecharModal();
+      } catch (e) { toast(erroMsg(e), "err"); }
+    });
+  });
+}
+
+// -----------------------------------------------------------------------------
+// Secretaria/fundação: meu PCA
+// -----------------------------------------------------------------------------
+async function viewMeuPca(main) {
+  carregando(main);
+  const pca = await S.api.meuPca(S.ano);
+  const itens = await S.api.itens(pca.id);
+  S.pca = pca; S.itens = itens;
+  desenharMeuPca(main);
+}
+function desenharMeuPca(main) {
+  const pca = S.pca, itens = S.itens, o = orgaoPor(pca.orgao_id);
+  const editavel = ["em_elaboracao", "devolvido"].includes(pca.status);
+  const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+  const aprov = itens.filter((i) => i.just_status === "aprovada").length;
+  const prazo = param("prazo_envio");
+  main.innerHTML = `
+  <section class="card pad">
+    <div class="hero">${tile(o)}<div style="min-width:0"><h1>${esc(o?.nome)}</h1>
+      <div class="row small">${badge(STATUS_PCA, pca.status)}${prazo ? `<span class="muted">Prazo para envio: <b>${dataBR(prazo)}</b></span>` : ""}</div></div>
+      <span class="sp"></span>
+      ${editavel ? `<button class="btn btn-pri" id="b-novo">+ Adicionar item</button>
+        <button class="btn btn-ok" id="b-enviar" ${itens.length && aprov === itens.length ? "" : "disabled"}
+          title="Todas as justificativas precisam estar aprovadas">Enviar para Compras</button>` : ""}
+    </div>
+    ${pca.status === "devolvido" && pca.obs_compras ? `<div class="aviso err"><b>Devolvido pelo Setor de Compras:</b> ${esc(pca.obs_compras)}</div>` : ""}
+    ${pca.status === "enviado" ? `<div class="aviso warn">PCA enviado em ${dataBR(pca.enviado_em)}. Aguardando análise do Setor de Compras; não é possível alterar.</div>` : ""}
+    ${pca.status === "aprovado" ? `<div class="aviso ok">PCA aprovado pelo Setor de Compras${pca.obs_compras ? ": " + esc(pca.obs_compras) : "."}</div>` : ""}
+    <div class="kpis">
+      <div class="kpi"><span>Itens lançados</span><b>${itens.length}</b></div>
+      <div class="kpi"><span>Valor total estimado</span><b>${brl(total)}</b></div>
+      <div class="kpi"><span>Justificativas aprovadas</span><b>${aprov} de ${itens.length}</b></div>
+    </div>
+  </section>
+  <section class="card mt">
+    ${itens.length ? tabelaItens(itens, editavel) : `<div class="vazio"><p><b>Nenhum item lançado ainda.</b></p>
+      <p>Clique em <b>Adicionar item</b> e digite o que a secretaria vai precisar em ${S.ano}: combustível, material de expediente, gás, coffee break, manutenção...</p></div>`}
+  </section>`;
+  $("#b-novo")?.addEventListener("click", () => modalItem({ pca_id: pca.id }, { editavel: true }));
+  $("#b-enviar")?.addEventListener("click", enviarPca);
+  ligarTabelaItens(main, itens, editavel);
+}
+function tabelaItens(itens, editavel, compras = false) {
+  const linhas = itens.map((i) => `<tr class="click" data-item="${i.id}">
+      <td><b>${esc(i.produtos?.nome)}</b><div class="small muted">${esc((i.especificacao || "").slice(0, 110))}${(i.especificacao || "").length > 110 ? "…" : ""}</div>
+        ${compras ? `<div class="small muted">Conta: ${esc(tipoPor(i.tipo_conta_id)?.nome)}</div>` : ""}</td>
+      <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td>
+      <td class="num">${brl(i.valor_unitario)}</td>
+      <td class="num"><b>${brl(i.valor_total)}</b></td>
+      <td>${esc(MESES[i.mes_previsto] || "")}</td>
+      <td>${badge(STATUS_JUST, i.just_status)}${(i.just_pendencias || []).length && i.just_status !== "aprovada" ? `<div class="small" style="color:var(--warn)">${i.just_pendencias.length} pendência(s)</div>` : ""}</td>
+      <td class="num">${editavel ? `<button class="btn btn-sm btn-danger" data-excluir="${i.id}" title="Excluir">Excluir</button>` : ""}</td>
+    </tr>`).join("");
+  const cartoes = itens.map((i) => `<div class="item-m click" data-item="${i.id}">
+      <div class="row"><b>${esc(i.produtos?.nome)}</b><span class="sp"></span>${badge(STATUS_JUST, i.just_status)}</div>
+      <div class="small muted">${numBR(i.quantidade)} ${esc(i.unidade)} × ${brl(i.valor_unitario)} = <b>${brl(i.valor_total)}</b> · ${esc(MESES[i.mes_previsto] || "")}</div>
+    </div>`).join("");
+  return `<div class="tbl-wrap tbl-itens"><table><thead><tr><th>Produto / serviço</th><th class="num">Quantidade</th><th class="num">Valor unit.</th>
+    <th class="num">Total</th><th>Mês</th><th>Justificativa</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <div class="cards-m">${cartoes}</div>`;
+}
+function ligarTabelaItens(root, itens, editavel, compras = false) {
+  $$("[data-item]", root).forEach((tr) => tr.addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-excluir]")) return;
+    const it = itens.find((x) => x.id == tr.dataset.item);
+    modalItem(it, { editavel, compras });
+  }));
+  $$("[data-excluir]", root).forEach((b) => b.addEventListener("click", async () => {
+    const it = itens.find((x) => x.id == b.dataset.excluir);
+    if (!await confirmar("Excluir item", `Excluir <b>${esc(it.produtos?.nome)}</b> do PCA?`, { ok: "Excluir", perigo: true })) return;
+    try { await S.api.excluirItem(it.id); S.itens = S.itens.filter((x) => x.id !== it.id); toast("Item excluído.", "ok"); desenharMeuPca($("#main")); }
+    catch (e) { toast(erroMsg(e), "err"); }
+  }));
+}
+async function enviarPca() {
+  const total = S.itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+  if (!await confirmar("Enviar PCA para o Setor de Compras",
+    `Serão enviados <b>${S.itens.length} itens</b>, total estimado de <b>${brl(total)}</b>. Depois do envio só o Setor de Compras pode devolver para ajustes.`,
+    { ok: "Enviar" })) return;
+  try { S.pca = await S.api.enviarPca(S.pca.id); toast("PCA enviado ao Setor de Compras.", "ok"); desenharMeuPca($("#main")); }
+  catch (e) { toast(erroMsg(e), "err"); }
+}
+
+// -----------------------------------------------------------------------------
+// Item: produto -> dados -> justificativa
+// -----------------------------------------------------------------------------
+function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
+  const it = JSON.parse(JSON.stringify(itemOriginal));
+  it.respostas = it.respostas || {};
+  let produto = it.produto_id ? { id: it.produto_id, nome: it.produtos?.nome, unidade_padrao: it.produtos?.unidade_padrao || it.unidade } : null;
+  let passo = !it.id ? 1 : (compras || !editavel ? 3 : 2);
+  const o = orgaoPor(it.orgao_id || S.pca?.orgao_id);
+  const m = abrirModal(`<div class="hd">${tile(o, true)}<div><h2 style="margin:0" id="mi-tit"></h2><div class="small muted">${esc(o?.nome || "")}</div></div>
+      <span class="sp"></span><button class="x" data-fechar aria-label="Fechar">×</button></div>
+    <div class="bd"><nav class="tabs" id="mi-tabs"></nav><div id="mi-corpo"></div></div>
+    <div class="ft" id="mi-ft"></div>`);
+  const atualizarLista = () => {
+    if (!S.itens) return;
+    const i = S.itens.findIndex((x) => x.id === it.id);
+    if (i >= 0) S.itens[i] = JSON.parse(JSON.stringify(it)); else S.itens.push(JSON.parse(JSON.stringify(it)));
+    if ($("#main") && !compras) desenharMeuPca($("#main"));
+  };
+  const desenhar = () => {
+    $("#mi-tit", m).textContent = produto ? produto.nome : "Novo item";
+    const tabs = [[1, "1. Produto ou serviço", editavel], [2, "2. Quantidade e valor", !!produto], [3, "3. Justificativa", !!it.id]];
+    $("#mi-tabs", m).innerHTML = tabs.map(([n, t, on]) => `<button data-p="${n}" class="${passo === n ? "on" : ""}" ${on ? "" : "disabled"}>${t}</button>`).join("");
+    $$("#mi-tabs [data-p]", m).forEach((b) => b.addEventListener("click", () => { passo = Number(b.dataset.p); desenhar(); }));
+    if (passo === 1) passoProduto(); else if (passo === 2) passoDados(); else passoJustificativa();
+  };
+
+  // ---- passo 1: produto
+  function passoProduto() {
+    const corpo = $("#mi-corpo", m);
+    corpo.innerHTML = `
+      ${produto ? `<div class="escolhido mb"><div><div class="small muted">Produto escolhido</div><b>${esc(produto.nome)}</b></div><span class="sp"></span>
+        <button class="btn btn-sm btn-pri" id="p-seguir">Continuar</button></div>` : ""}
+      <label class="f"><span>O que a secretaria vai precisar?</span>
+        <input class="inp" id="p-busca" placeholder="Digite o produto ou serviço: gasolina, papel A4, troca de óleo, tenda para evento..." autocomplete="off"></label>
+      <div class="hint">Digite do jeito que você fala. O sistema procura produtos que outras secretarias já lançaram e sugere o certo.</div>
+      <div id="p-res"></div><div id="p-novo"></div>`;
+    $("#mi-ft", m).innerHTML = `<button class="btn" data-fechar>Fechar</button>`;
+    $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
+    $("#p-seguir")?.addEventListener("click", () => { passo = 2; desenhar(); });
+    const inp = $("#p-busca", corpo);
+    inp.focus();
+    const buscar = debounce(async () => {
+      const q = inp.value.trim();
+      const res = $("#p-res", corpo); $("#p-novo", corpo).innerHTML = "";
+      if (q.length < 2) { res.innerHTML = ""; return; }
+      res.innerHTML = `<div class="hint"><span class="spin"></span> Procurando...</div>`;
+      try {
+        const lista = await S.api.buscarProdutos(q);
+        res.innerHTML = (lista.length ? `<div class="res">${lista.map((p, i) => `<button data-i="${i}">
+            <div style="flex:1"><div class="t">${esc(p.nome)}${p.revisado ? "" : ` <span class="badge b-cinza">novo</span>`}</div>
+            <div class="s">${p.termo && p.termo !== p.nome ? `Encontrado por "${esc(p.termo)}" · ` : ""}Unidade: ${esc(p.unidade_padrao)}</div></div>
+            <span class="badge b-azul">Escolher</span></button>`).join("")}</div>` : `<div class="hint">Nada encontrado no catálogo para "${esc(q)}".</div>`)
+          + `<p class="small"><button class="btn btn-ghost btn-sm" id="p-cad">Não é nenhum destes? Cadastrar "${esc(q)}" como produto novo</button></p>`;
+        $$("[data-i]", res).forEach((b) => b.addEventListener("click", () => {
+          const p = lista[Number(b.dataset.i)];
+          produto = { id: p.produto_id, nome: p.nome, unidade_padrao: p.unidade_padrao };
+          if (!it.id || it.produto_id !== p.produto_id) it.unidade = p.unidade_padrao;
+          passo = 2; desenhar();
+        }));
+        $("#p-cad", res).addEventListener("click", () => novoProduto(q));
+      } catch (e) { res.innerHTML = `<div class="aviso err">${esc(erroMsg(e))}</div>`; }
+    }, 280);
+    inp.addEventListener("input", buscar);
+  }
+  function novoProduto(texto) {
+    const box = $("#p-novo", m);
+    const tipos = S.cad.tipos.filter((t) => t.ativo);
+    box.innerHTML = `<div class="card pad mt" style="box-shadow:none">
+      <h3>Cadastrar produto novo</h3>
+      <p class="small muted" style="margin-top:0">Use um nome genérico (sem marca e sem quantidade), para outras secretarias reaproveitarem.</p>
+      <div class="fg">
+        <label class="f span2"><span>Nome do produto ou serviço <em>*</em></span><input class="inp" id="n-nome" value="${esc(texto)}"></label>
+        <label class="f"><span>Tipo de conta <em>*</em></span><select class="inp" id="n-tipo"><option value="">Escolha ou peça sugestão à IA</option>
+          ${tipos.map((t) => `<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select></label>
+        <label class="f"><span>Unidade de medida <em>*</em></span><select class="inp" id="n-un">${opcoesUnidade("UN")}</select></label>
+      </div>
+      <div id="n-sug"></div>
+      <div class="row"><button class="btn" id="n-ia">Sugerir conta com IA</button><span class="sp"></span><button class="btn btn-pri" id="n-ok">Cadastrar e usar</button></div>
+    </div>`;
+    $("#n-ia", box).addEventListener("click", (ev) => comBotao(ev.currentTarget, async () => {
+      try {
+        const { sugestao: s } = await S.api.sugerirConta($("#n-nome", box).value.trim());
+        $("#n-tipo", box).value = s.tipo_conta_id; $("#n-un", box).value = s.unidade;
+        if (s.nome_produto) $("#n-nome", box).value = s.nome_produto;
+        $("#n-sug", box).innerHTML = `<div class="aviso info mb">Sugestão: <b>${esc(s.tipo_conta_nome)}</b> (confiança ${esc(s.confianca)}). ${esc(s.motivo)}</div>`;
+      } catch (e) { toast(erroMsg(e), "err"); }
+    }));
+    $("#n-ok", box).addEventListener("click", (ev) => comBotao(ev.currentTarget, async () => {
+      const nome = $("#n-nome", box).value.trim(), tipo = $("#n-tipo", box).value, un = $("#n-un", box).value;
+      if (nome.length < 3 || !tipo) return toast("Informe o nome e o tipo de conta.", "err");
+      try {
+        const p = await S.api.criarProduto({ nome, tipo_conta_id: tipo, unidade_padrao: un });
+        produto = { id: p.id, nome: p.nome, unidade_padrao: p.unidade_padrao };
+        it.unidade = p.unidade_padrao;
+        toast("Produto cadastrado. O Setor de Compras vai revisar a classificação.", "ok");
+        passo = 2; desenhar();
+      } catch (e) { toast(erroMsg(e), "err"); }
+    }));
+  }
+
+  // ---- passo 2: dados
+  function passoDados() {
+    const ro = !editavel;
+    const corpo = $("#mi-corpo", m);
+    const dis = ro ? "disabled" : "";
+    corpo.innerHTML = `
+      ${produto ? `<div class="escolhido mb"><div><div class="small muted">Produto ou serviço</div><b>${esc(produto.nome)}</b></div></div>` : ""}
+      <label class="f"><span>Especificação <em>*</em></span>
+        <textarea class="inp" id="d-esp" ${dis} placeholder="Descreva o que exatamente será comprado: características, tamanho, modelo, requisitos.">${esc(it.especificacao || "")}</textarea>
+        <div class="hint">A circular pede descrição precisa e suficiente para o fornecedor entender o que fornecer. Ex.: "papel sulfite A4, branco, 75 g/m², pacote com 500 folhas".</div></label>
+      <div class="fg3">
+        <label class="f"><span>Unidade <em>*</em></span><select class="inp" id="d-un" ${dis}>${opcoesUnidade(it.unidade || produto?.unidade_padrao)}</select></label>
+        <label class="f"><span>Quantidade para ${S.ano} <em>*</em></span><input class="inp" id="d-qtd" inputmode="decimal" ${dis} value="${esc(editNum(it.quantidade))}"></label>
+        <label class="f"><span>Valor unitário estimado (R$) <em>*</em></span><input class="inp" id="d-vu" inputmode="decimal" ${dis} value="${esc(editNum(it.valor_unitario, 2))}" placeholder="0,00"></label>
+      </div>
+      <div class="aviso info" style="margin:-4px 0 14px" id="d-total"></div>
+      <div class="fg3">
+        <label class="f"><span>Mês em que vai precisar <em>*</em></span><select class="inp" id="d-mes" ${dis}><option value="">Escolha</option>
+          ${MESES.slice(1).map((n, i) => `<option value="${i + 1}" ${it.mes_previsto === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label class="f"><span>Forma de fornecimento <em>*</em></span><select class="inp" id="d-forma" ${dis}><option value="">Escolha</option>
+          ${Object.entries(FORMAS).map(([k, v]) => `<option value="${k}" ${it.periodicidade === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="f"><span>Prioridade <em>*</em></span><select class="inp" id="d-pri" ${dis}><option value="">Escolha</option>
+          ${Object.entries(PRIORIDADES).map(([k, v]) => `<option value="${k}" ${it.prioridade === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      </div>
+      <label class="f"><span>Local de entrega ou execução <em>*</em></span><input class="inp" id="d-local" ${dis} value="${esc(it.local_entrega || "")}" placeholder="Ex.: Almoxarifado da Secretaria, Rua..., ou 'nas 12 escolas da rede municipal'"></label>
+      <div class="fg">
+        <label class="f"><span>Como chegou ao valor unitário? <em>*</em></span><select class="inp" id="d-fonte" ${dis}><option value="">Escolha</option>
+          ${Object.entries(FONTES).map(([k, v]) => `<option value="${k}" ${it.fonte_valor === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="f"><span>Detalhe da fonte</span><input class="inp" id="d-fdet" ${dis} value="${esc(it.fonte_valor_detalhe || "")}" placeholder="Ex.: mediana do Painel de Preços em 10/2026; ata nº ... do município X"></label>
+      </div>
+      <div class="aviso warn" id="d-aviso-cot" style="display:none;margin-top:0">Na cotação com fornecedores, a circular de Compras exige: justificar a escolha dos fornecedores, pedido formal de cotação (e-mail), propostas completas e assinadas, e análise crítica dos preços com memória de cálculo. Três orçamentos sozinhos não bastam.</div>`;
+    const atualizarTotal = () => {
+      const q = parseBR($("#d-qtd").value), v = parseBR($("#d-vu").value);
+      $("#d-total").innerHTML = isFinite(q) && isFinite(v) ? `Valor total estimado: <b>${brl(Math.round(q * v * 100) / 100)}</b>` : "Informe quantidade e valor unitário para ver o total.";
+      $("#d-aviso-cot").style.display = $("#d-fonte").value === "cotacao_fornecedores" ? "" : "none";
+    };
+    ["#d-qtd", "#d-vu", "#d-fonte"].forEach((s) => $(s).addEventListener("input", atualizarTotal));
+    $("#d-fonte").addEventListener("change", atualizarTotal);
+    atualizarTotal();
+    $("#mi-ft", m).innerHTML = ro ? `<button class="btn" data-fechar>Fechar</button>`
+      : `<button class="btn" data-fechar>Cancelar</button><button class="btn btn-pri" id="d-salvar">Salvar e ir para a justificativa</button>`;
+    $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
+    $("#d-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, salvarDados));
+  }
+  async function salvarDados() {
+    const campos = {
+      especificacao: $("#d-esp").value.trim(), unidade: $("#d-un").value,
+      quantidade: parseBR($("#d-qtd").value), valor_unitario: parseBR($("#d-vu").value),
+      mes_previsto: Number($("#d-mes").value) || null, periodicidade: $("#d-forma").value || null,
+      prioridade: $("#d-pri").value || null, local_entrega: $("#d-local").value.trim(),
+      fonte_valor: $("#d-fonte").value || null, fonte_valor_detalhe: $("#d-fdet").value.trim() || null,
+    };
+    const falta = [];
+    if (campos.especificacao.length < 10) falta.push("especificação");
+    if (!(campos.quantidade > 0)) falta.push("quantidade");
+    if (!(campos.valor_unitario >= 0) || !isFinite(campos.valor_unitario)) falta.push("valor unitário");
+    if (!campos.mes_previsto) falta.push("mês");
+    if (!campos.periodicidade) falta.push("forma de fornecimento");
+    if (!campos.prioridade) falta.push("prioridade");
+    if (campos.local_entrega.length < 3) falta.push("local de entrega");
+    if (!campos.fonte_valor) falta.push("como chegou ao valor");
+    if (falta.length) return toast("Preencha: " + falta.join(", ") + ".", "err");
+    try {
+      const salvo = await S.api.salvarItem({ id: it.id, pca_id: it.pca_id, produto_id: produto.id, ...campos });
+      Object.assign(it, salvo);
+      atualizarLista();
+      toast("Item salvo.", "ok");
+      passo = 3; desenhar();
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }
+
+  // ---- passo 3: justificativa
+  function passoJustificativa() {
+    const ro = !editavel;
+    const corpo = $("#mi-corpo", m);
+    const dis = ro ? "disabled" : "";
+    const temTexto = TEXTOS.some(([k]) => it[k]);
+    const pend = it.just_pendencias || [];
+    corpo.innerHTML = `
+      <div class="row mb">${badge(STATUS_JUST, it.just_status)}<span class="small muted">${esc(produto?.nome || "")} · ${numBR(it.quantidade)} ${esc(it.unidade)} · ${brl(it.valor_total)}</span></div>
+      ${compras ? blocoCompras() : ""}
+      <details ${temTexto ? "" : "open"} id="j-roteiro" class="mb"><summary style="cursor:pointer;font-weight:600">Roteiro de perguntas (base da justificativa)</summary>
+        <p class="small muted">Responda com fatos e números da sua secretaria. A IA usa só o que você escrever: ela não inventa dados.</p>
+        ${PERGUNTAS.map(([k, p, obr, ex]) => `<label class="f"><span>${esc(p)} ${obr ? "<em>*</em>" : ""}</span>
+          <textarea class="inp" data-r="${k}" ${dis}>${esc(it.respostas[k] || "")}</textarea>${ex ? `<div class="hint">${esc(ex)}</div>` : ""}</label>`).join("")}
+      </details>
+      ${pend.length && it.just_status !== "aprovada" ? `<div class="pend"><b>Pontos para completar ou corrigir antes de aprovar:</b><ul>
+          ${pend.map((x) => `<li><b>${esc(CAMPO_PEND[x.campo] || x.campo)}:</b> ${esc(x.problema)} <i>${esc(x.como_resolver)}</i></li>`).join("")}</ul></div>` : ""}
+      ${temTexto ? TEXTOS.map(([k, t, h]) => `<label class="f texto-ia"><span>${esc(t)}</span>
+          <textarea class="inp" data-t="${k}" ${dis} style="min-height:110px">${esc(it[k] || "")}</textarea>${h ? `<div class="hint">${esc(h)}</div>` : ""}</label>`).join("")
+        : `<div class="aviso info">Depois de responder o roteiro, clique em <b>Gerar justificativa com IA</b>. Você revisa e ajusta o texto antes de aprovar.</div>`}
+      ${it.just_status === "aprovada" && it.just_aprovada_em ? `<p class="small muted">Aprovada em ${new Date(it.just_aprovada_em).toLocaleString("pt-BR")}.</p>` : ""}`;
+    const ft = $("#mi-ft", m);
+    if (ro) {
+      ft.innerHTML = `<button class="btn" data-fechar>Fechar</button>`;
+    } else {
+      ft.innerHTML = `<button class="btn" data-fechar>Fechar</button>
+        <button class="btn" id="j-gerar">${temTexto ? "Gerar de novo com IA" : "Gerar justificativa com IA"}</button>
+        ${temTexto ? `<button class="btn" id="j-salvar">Salvar textos</button>
+          <button class="btn btn-ok" id="j-aprovar" ${it.just_status === "aprovada" ? "disabled" : ""}>Aprovar justificativa</button>` : ""}`;
+      $("#j-gerar").addEventListener("click", (ev) => comBotao(ev.currentTarget, gerar));
+      $("#j-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => salvarTextos(false)));
+      $("#j-aprovar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => salvarTextos(true)));
+    }
+    $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
+    if (compras) ligarBlocoCompras();
+  }
+  const lerRespostas = () => { const r = {}; $$("[data-r]", m).forEach((t) => { if (t.value.trim()) r[t.dataset.r] = t.value.trim(); }); return r; };
+  async function gerar() {
+    const r = lerRespostas();
+    const falta = PERGUNTAS.filter(([k, , obr]) => obr && (r[k] || "").length < 10).map(([, p]) => p.split("?")[0] + "?");
+    if (falta.length) { $("#j-roteiro").open = true; return toast("Responda as perguntas obrigatórias (*) com mais detalhes.", "err"); }
+    try {
+      if (JSON.stringify(r) !== JSON.stringify(it.respostas || {})) {
+        Object.assign(it, await S.api.salvarItem({ id: it.id, respostas: r }));
+      }
+      toast("Gerando a justificativa... pode levar alguns segundos.");
+      const res = await S.api.gerarJustificativa(it.id);
+      Object.assign(it, res.item);
+      atualizarLista();
+      toast("Texto gerado. Revise, ajuste e aprove.", "ok");
+      passoJustificativa();
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }
+  async function salvarTextos(aprovar) {
+    const campos = { respostas: lerRespostas() };
+    $$("[data-t]", m).forEach((t) => { campos[t.dataset.t] = t.value.trim(); });
+    if (aprovar) {
+      const vazio = TEXTOS.filter(([k]) => (campos[k] || "").length < 20).map(([, t]) => t);
+      if (vazio.length) return toast("Complete os textos: " + vazio.join(", ") + ".", "err");
+      if (TEXTOS.some(([k]) => /\[COMPLETAR/i.test(campos[k] || ""))) return toast("Ainda há trechos marcados com [COMPLETAR]. Preencha antes de aprovar.", "err");
+      const pend = it.just_pendencias || [];
+      if (pend.length && !await confirmar("Aprovar com pendências?",
+        `A revisão apontou <b>${pend.length} ponto(s)</b> para completar. Confirme que você já ajustou os textos ou que eles não se aplicam.`, { ok: "Aprovar mesmo assim" })) return;
+      campos.just_pendencias = [];
+    } else if (it.just_status === "aprovada" && TEXTOS.some(([k]) => (campos[k] || "") !== (it[k] || ""))) {
+      campos.just_status = "gerada";   // texto mudou depois de aprovado: precisa aprovar de novo
+    }
+    try {
+      // primeiro salva respostas e textos; depois aprova (para o banco não desfazer a aprovação)
+      Object.assign(it, await S.api.salvarItem({ id: it.id, ...campos }));
+      if (aprovar) Object.assign(it, await S.api.salvarItem({ id: it.id, just_status: "aprovada" }));
+      atualizarLista();
+      toast(aprovar ? "Justificativa aprovada." : "Textos salvos.", "ok");
+      if (aprovar) fecharModal(); else passoJustificativa();
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }
+
+  // ---- bloco do Setor de Compras (observação e conta)
+  function blocoCompras() {
+    const tipos = S.cad.tipos.filter((t) => t.ativo);
+    return `<div class="card pad mb" style="box-shadow:none;background:var(--soft)"><h3>Análise do Setor de Compras</h3>
+      <div class="fg"><label class="f"><span>Tipo de conta</span><select class="inp" id="c-tipo">${tipos.map((t) => `<option value="${t.id}" ${t.id === it.tipo_conta_id ? "selected" : ""}>${esc(t.nome)}</option>`).join("")}</select>
+        <div class="hint">Segmento: ${esc(segPor(tipoPor(it.tipo_conta_id)?.segmento_id)?.nome || "")}</div></label>
+      <label class="f"><span>Observação para a secretaria</span><textarea class="inp" id="c-obs">${esc(it.obs_compras || "")}</textarea></label></div>
+      <div class="row"><span class="sp"></span><button class="btn btn-sm btn-pri" id="c-salvar">Salvar análise</button></div></div>`;
+  }
+  function ligarBlocoCompras() {
+    $("#c-salvar", m).addEventListener("click", (ev) => comBotao(ev.currentTarget, async () => {
+      try {
+        Object.assign(it, await S.api.salvarItem({ id: it.id, tipo_conta_id: $("#c-tipo", m).value, obs_compras: $("#c-obs", m).value.trim() || null }));
+        const i = (S.itensOrgao || []).findIndex((x) => x.id === it.id); if (i >= 0) S.itensOrgao[i] = { ...S.itensOrgao[i], ...it };
+        toast("Análise salva.", "ok");
+      } catch (e) { toast(erroMsg(e), "err"); }
+    }));
+  }
+  desenhar();
+}
+function opcoesUnidade(sel) {
+  return S.cad.unidades.map((u) => `<option value="${u.sigla}" ${u.sigla === sel ? "selected" : ""}>${esc(u.sigla)} - ${esc(u.nome)}</option>`).join("");
+}
+
+// -----------------------------------------------------------------------------
+// Setor de Compras: painel dos órgãos
+// -----------------------------------------------------------------------------
+async function viewPainel(cont) {
+  carregando(cont);
+  const [pcas, itens] = await Promise.all([S.api.pcas(S.ano), S.api.itensAno(S.ano)]);
+  const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+  const enviados = pcas.filter((p) => ["enviado", "aprovado"].includes(p.status)).length;
+  cont.innerHTML = `
+    <div class="row mb"><div><h1>PCA ${S.ano} por órgão</h1><div class="muted small">${S.cad.orgaos.length} órgãos · ${enviados} enviados ou aprovados · ${itens.length} itens · ${brl(total)}</div></div>
+      <span class="sp"></span><button class="btn" id="b-csv">Exportar planilha (CSV)</button></div>
+    <div class="grid-org">${S.cad.orgaos.map((o) => {
+      const p = pcas.find((x) => x.orgao_id === o.id);
+      const its = itens.filter((i) => i.orgao_id === o.id);
+      const ap = its.filter((i) => i.just_status === "aprovada").length;
+      const tot = its.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+      return `<div class="card org-card" data-org="${o.id}">
+        <div class="row" style="flex-wrap:nowrap">${tile(o)}<div class="nm">${esc(o.nome)}</div></div>
+        <div class="row small">${p ? badge(STATUS_PCA, p.status) : `<span class="badge b-cinza">Não iniciado</span>`}<span class="sp"></span><b>${brl(tot)}</b></div>
+        <div class="small muted">${its.length} itens · ${ap} justificativas aprovadas</div>
+        <div class="bar"><i style="width:${its.length ? Math.round(ap / its.length * 100) : 0}%"></i></div>
+      </div>`; }).join("")}</div>`;
+  $$("[data-org]", cont).forEach((c) => c.addEventListener("click", () => ir("orgao", { orgao: c.dataset.org })));
+  $("#b-csv").addEventListener("click", () => exportarCSV(itens));
+}
+async function viewOrgaoCompras(cont, orgaoId) {
+  carregando(cont);
+  const o = orgaoPor(orgaoId);
+  const pcas = await S.api.pcas(S.ano);
+  const pca = pcas.find((p) => p.orgao_id === orgaoId);
+  const itens = pca ? await S.api.itens(pca.id) : [];
+  S.itensOrgao = itens;
+  const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+  cont.innerHTML = `<p><button class="btn btn-ghost btn-sm" id="b-volta">← Todos os órgãos</button></p>
+    <section class="card pad"><div class="hero">${tile(o)}<div><h1>${esc(o.nome)}</h1>
+      <div class="row small">${pca ? badge(STATUS_PCA, pca.status) : `<span class="badge b-cinza">Não iniciado</span>`}
+      ${pca?.enviado_em ? `<span class="muted">Enviado em ${dataBR(pca.enviado_em)}</span>` : ""}</div></div><span class="sp"></span>
+      ${pca && pca.status === "enviado" ? `<button class="btn btn-danger" id="b-dev">Devolver para ajustes</button><button class="btn btn-ok" id="b-apr">Aprovar PCA</button>` : ""}
+      ${pca && pca.status === "aprovado" ? `<button class="btn" id="b-reabrir">Reabrir para edição</button>` : ""}
+      ${pca && ["em_elaboracao", "devolvido"].includes(pca.status) && itens.length ? `<button class="btn btn-danger" id="b-dev">Registrar devolução</button>` : ""}
+    </div>
+    ${pca?.obs_compras ? `<div class="aviso info">Última observação de Compras: ${esc(pca.obs_compras)}</div>` : ""}
+    <div class="kpis"><div class="kpi"><span>Itens</span><b>${itens.length}</b></div><div class="kpi"><span>Total estimado</span><b>${brl(total)}</b></div>
+      <div class="kpi"><span>Justificativas aprovadas</span><b>${itens.filter((i) => i.just_status === "aprovada").length} de ${itens.length}</b></div></div></section>
+    <section class="card mt">${itens.length ? tabelaItens(itens, false, true) : `<div class="vazio">Este órgão ainda não lançou itens.</div>`}</section>`;
+  $("#b-volta").addEventListener("click", () => ir("inicio"));
+  ligarTabelaItens(cont, itens, false, true);
+  const analisar = async (status, titulo, texto, campo) => {
+    const obs = await confirmar(titulo, texto, { ok: titulo, campo, perigo: status === "devolvido" });
+    if (obs === null) return;
+    try { await S.api.analisarPca(pca.id, status, typeof obs === "string" ? obs : null); toast("Situação atualizada.", "ok"); ir("orgao", { orgao: orgaoId }); }
+    catch (e) { toast(erroMsg(e), "err"); }
+  };
+  $("#b-dev")?.addEventListener("click", () => analisar("devolvido", "Devolver para ajustes", "A secretaria poderá editar o PCA novamente. Explique o que precisa ser ajustado.", "Motivo da devolução"));
+  $("#b-apr")?.addEventListener("click", () => analisar("aprovado", "Aprovar PCA", `Aprovar o PCA de <b>${esc(o.nome)}</b> (${itens.length} itens, ${brl(total)})?`, null));
+  $("#b-reabrir")?.addEventListener("click", () => analisar("em_elaboracao", "Reabrir para edição", "A secretaria voltará a poder editar e precisará enviar de novo.", null));
+}
+
+// -----------------------------------------------------------------------------
+// Consolidado por segmento (limite de dispensa)
+// -----------------------------------------------------------------------------
+async function viewConsolidado(cont) {
+  carregando(cont);
+  const [linhas, itens] = await Promise.all([S.api.consolidado(S.ano), S.api.itensAno(S.ano)]);
+  const alerta = Number(param("alerta_percentual") || 80);
+  const lim = (inc) => S.cad.limites.find((l) => l.ano === S.ano && l.inciso === inc);
+  cont.innerHTML = `<div class="row mb"><div><h1>Consolidado por segmento</h1>
+      <div class="muted small">Soma de todos os órgãos no mesmo segmento, comparada ao limite de dispensa do art. 75 da Lei 14.133/2021.
+      Limites ${S.ano}: inciso I ${brl(lim("I")?.valor)} · inciso II ${brl(lim("II")?.valor)}${/Provis/.test(lim("II")?.base_legal || "") ? " (provisórios)" : ""}.</div></div>
+      <span class="sp"></span><button class="btn" id="b-csv">Exportar planilha (CSV)</button></div>
+    <div class="aviso info mb">É um sinal de atenção, não uma irregularidade: o que soma no limite depende do critério de "mesmo ramo" adotado pela Procuradoria.
+      Segmentos acima do limite tendem a precisar de licitação ou ata de registro de preços.</div>
+    <div class="card tbl-wrap">${linhas.length ? `<table><thead><tr><th>Segmento</th><th>Inciso</th><th class="num">Total ${S.ano}</th><th class="num">Itens</th><th class="num">Órgãos</th><th class="num">% do limite</th><th style="min-width:120px"></th></tr></thead><tbody>
+      ${linhas.map((l) => { const p = Number(l.percentual || 0); const cls = !l.limite ? "" : p >= 100 ? "lim-err" : p >= alerta ? "lim-warn" : "lim-ok";
+        return `<tr class="click" data-seg="${l.segmento_id}"><td><b>${esc(l.segmento)}</b></td><td>${esc(l.inciso || "não soma")}</td><td class="num"><b>${brl(l.total)}</b></td>
+        <td class="num">${l.n_itens}</td><td class="num">${l.n_orgaos}</td><td class="num ${cls}"><b>${l.limite ? numBR(p, 1) + "%" : "-"}</b></td>
+        <td>${l.limite ? `<div class="bar"><i style="width:${Math.min(100, p)}%;background:${p >= 100 ? "var(--err)" : p >= alerta ? "var(--warn)" : "var(--ok)"}"></i></div>` : ""}</td></tr>`; }).join("")}
+      </tbody></table>` : `<div class="vazio">Nenhum item lançado ainda.</div>`}</div>`;
+  $("#b-csv").addEventListener("click", () => exportarCSV(itens));
+  $$("[data-seg]", cont).forEach((tr) => tr.addEventListener("click", () => {
+    const seg = tr.dataset.seg;
+    const its = itens.filter((i) => tipoPor(i.tipo_conta_id)?.segmento_id === seg);
+    abrirModal(`<div class="hd"><h2 style="margin:0">${esc(segPor(seg)?.nome)}</h2><span class="sp"></span><button class="x" data-fechar>×</button></div>
+      <div class="bd tbl-wrap"><table><thead><tr><th>Órgão</th><th>Produto</th><th class="num">Quantidade</th><th class="num">Total</th><th>Mês</th></tr></thead><tbody>
+      ${its.map((i) => `<tr><td>${esc(orgaoPor(i.orgao_id)?.nome_curto)}</td><td>${esc(i.produtos?.nome)}<div class="small muted">${esc((i.especificacao || "").slice(0, 90))}</div></td>
+        <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td><td class="num">${brl(i.valor_total)}</td><td>${esc(MESES[i.mes_previsto] || "")}</td></tr>`).join("")}
+      </tbody></table></div><div class="ft"><button class="btn" data-fechar>Fechar</button></div>`);
+  }));
+}
+function exportarCSV(itens) {
+  const cab = ["Órgão", "Produto", "Especificação", "Unidade", "Quantidade", "Valor unitário", "Valor total", "Mês", "Forma", "Prioridade",
+    "Local de entrega", "Fonte do valor", "Detalhe da fonte", "Tipo de conta", "Segmento", "Inciso art. 75", "Situação do PCA", "Justificativa",
+    "Necessidade", "Objeto", "Memória de cálculo", "Estimativa do valor", "Solução escolhida", "Observação de Compras"];
+  const n = (v, d = 2) => Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: 3, useGrouping: false });
+  const lin = itens.map((i) => { const t = tipoPor(i.tipo_conta_id), s = segPor(t?.segmento_id); return [
+    orgaoPor(i.orgao_id)?.nome, i.produtos?.nome, i.especificacao, i.unidade, n(i.quantidade, 0), n(i.valor_unitario), n(i.valor_total),
+    MESES[i.mes_previsto] || "", FORMAS[i.periodicidade] || "", PRIORIDADES[i.prioridade] || "", i.local_entrega, FONTES[i.fonte_valor] || "",
+    i.fonte_valor_detalhe, t?.nome, s?.nome, s?.inciso_art75 || "", STATUS_PCA[i.pca?.status]?.[0] || "", STATUS_JUST[i.just_status]?.[0] || "",
+    i.just_necessidade, i.just_objeto, i.just_memoria_calculo, i.just_estimativa_valor, i.just_solucao, i.obs_compras]; });
+  const csv = "﻿" + [cab, ...lin].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `pca_${S.ano}_laguna.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// -----------------------------------------------------------------------------
+// Produtos (revisão dos cadastrados pelas secretarias)
+// -----------------------------------------------------------------------------
+async function viewProdutos(cont) {
+  carregando(cont);
+  let prods = await S.api.produtos();
+  const tipos = S.cad.tipos.filter((t) => t.ativo);
+  let filtro = "pendentes", q = "";
+  const desenhar = () => {
+    const lista = prods.filter((p) => (filtro === "todos" || !p.revisado) && (!q || p.nome.toLowerCase().includes(q.toLowerCase())));
+    $("#pl", cont).innerHTML = lista.length ? `<table><thead><tr><th>Produto</th><th>Tipo de conta</th><th>Unidade</th><th>Origem</th><th></th></tr></thead><tbody>
+      ${lista.map((p) => `<tr data-p="${p.id}"><td><input class="inp" data-c="nome" value="${esc(p.nome)}"></td>
+        <td><select class="inp" data-c="tipo_conta_id">${tipos.map((t) => `<option value="${t.id}" ${t.id === p.tipo_conta_id ? "selected" : ""}>${esc(t.nome)}</option>`).join("")}</select></td>
+        <td><select class="inp" data-c="unidade_padrao">${opcoesUnidade(p.unidade_padrao)}</select></td>
+        <td class="small">${p.origem === "orgao" ? esc(orgaoPor(p.criado_por_orgao)?.nome_curto || "Secretaria") : "Catálogo"}
+          ${p.revisado ? "" : `<br><span class="badge b-warn">a revisar</span>`}${p.ativo ? "" : `<br><span class="badge b-cinza">inativo</span>`}</td>
+        <td class="num"><button class="btn btn-sm btn-pri" data-acao="salvar">Salvar${p.revisado ? "" : " e revisar"}</button>
+          <button class="btn btn-sm" data-acao="ativo">${p.ativo ? "Desativar" : "Ativar"}</button></td></tr>`).join("")}</tbody></table>`
+      : `<div class="vazio">${filtro === "pendentes" ? "Nenhum produto novo esperando revisão." : "Nenhum produto encontrado."}</div>`;
+    $$("[data-p]", cont).forEach((tr) => {
+      const p = prods.find((x) => x.id == tr.dataset.p);
+      $$("[data-acao]", tr).forEach((b) => b.addEventListener("click", () => comBotao(b, async () => {
+        const campos = b.dataset.acao === "ativo" ? { ativo: !p.ativo } : {
+          nome: $("[data-c=nome]", tr).value.trim(), tipo_conta_id: $("[data-c=tipo_conta_id]", tr).value,
+          unidade_padrao: $("[data-c=unidade_padrao]", tr).value, revisado: true };
+        try { const novo = await S.api.atualizarProduto(p.id, campos); prods = prods.map((x) => x.id === p.id ? novo : x); toast("Produto atualizado.", "ok"); desenhar(); }
+        catch (e) { toast(erroMsg(e), "err"); }
+      })));
+    });
+  };
+  cont.innerHTML = `<div class="row mb"><div><h1>Produtos</h1><div class="muted small">Produtos cadastrados pelas secretarias ficam disponíveis na hora para todos; aqui o Setor de Compras confere o nome, a conta e a unidade.</div></div></div>
+    <div class="row mb"><select class="inp" id="pf" style="max-width:240px"><option value="pendentes">Novos, a revisar</option><option value="todos">Todos os produtos</option></select>
+      <input class="inp" id="pq" placeholder="Filtrar pelo nome" style="max-width:320px"></div>
+    <div class="card tbl-wrap" id="pl"></div>`;
+  $("#pf", cont).addEventListener("change", (e) => { filtro = e.target.value; desenhar(); });
+  $("#pq", cont).addEventListener("input", debounce((e) => { q = e.target.value.trim(); desenhar(); }, 200));
+  desenhar();
+}
+
+// -----------------------------------------------------------------------------
+// Usuários
+// -----------------------------------------------------------------------------
+const PAPEIS = { orgao: "Secretaria / fundação", compras: "Setor de Compras", admin: "Administrador", pendente: "Pendente" };
+const senhaAleatoria = () => { const a = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; const r = crypto.getRandomValues(new Uint32Array(10));
+  return "Pca-" + [...r].map((x) => a[x % a.length]).join(""); };
+async function viewUsuarios(cont) {
+  carregando(cont);
+  const us = await S.api.usuarios();
+  const souAdmin = S.perfil.papel === "admin";
+  cont.innerHTML = `<div class="row mb"><div><h1>Usuários</h1><div class="muted small">Cada servidor entra com o próprio e-mail. No primeiro acesso ele cria a própria senha.</div></div>
+      <span class="sp"></span><button class="btn btn-pri" id="u-novo">+ Novo usuário</button></div>
+    <div class="card tbl-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Órgão</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${us.map((u) => `<tr data-u="${u.user_id}"><td><b>${esc(u.nome)}</b></td><td class="small">${esc(u.email)}</td><td>${esc(PAPEIS[u.papel])}</td>
+      <td>${esc(orgaoPor(u.orgao_id)?.nome_curto || "-")}</td>
+      <td>${u.ativo ? `<span class="badge b-ok">Ativo</span>` : `<span class="badge b-cinza">Inativo</span>`}${u.trocar_senha ? ` <span class="badge b-warn">senha provisória</span>` : ""}</td>
+      <td class="num">${u.user_id === S.user.id ? "" : `<button class="btn btn-sm" data-a="editar">Editar</button> <button class="btn btn-sm" data-a="senha">Nova senha</button>`}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  const formUsuario = (u) => {
+    const md = abrirModal(`<div class="hd"><h2 style="margin:0">${u ? "Editar usuário" : "Novo usuário"}</h2><span class="sp"></span><button class="x" data-fechar>×</button></div>
+      <form class="bd" id="fu">
+        <label class="f"><span>Nome <em>*</em></span><input class="inp" id="u-nome" value="${esc(u?.nome || "")}" required></label>
+        ${u ? `<p class="small muted">${esc(u.email)}</p>` : `<label class="f"><span>E-mail <em>*</em></span><input class="inp" type="email" id="u-email" required></label>`}
+        <label class="f"><span>Perfil</span><select class="inp" id="u-papel">
+          ${Object.entries(PAPEIS).filter(([k]) => k !== "pendente" && (souAdmin || k === "orgao")).map(([k, v]) => `<option value="${k}" ${u?.papel === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="f" id="u-org-l"><span>Órgão <em>*</em></span><select class="inp" id="u-org"><option value="">Escolha</option>
+          ${S.cad.orgaos.map((o) => `<option value="${o.id}" ${u?.orgao_id === o.id ? "selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label>
+        ${u ? `<label class="f"><span>Situação</span><select class="inp" id="u-ativo"><option value="1" ${u.ativo ? "selected" : ""}>Ativo</option><option value="0" ${u.ativo ? "" : "selected"}>Inativo</option></select></label>`
+          : `<label class="f"><span>Senha provisória</span><input class="inp" id="u-senha" value="${senhaAleatoria()}"><div class="hint">Passe esta senha ao servidor. No primeiro acesso ele cria a dele.</div></label>`}
+      </form><div class="ft"><button class="btn" data-fechar>Cancelar</button><button class="btn btn-pri" id="u-ok">Salvar</button></div>`, { tamanho: "sm" });
+    const sync = () => { $("#u-org-l", md).style.display = $("#u-papel", md).value === "orgao" ? "" : "none"; };
+    $("#u-papel", md).addEventListener("change", sync); sync();
+    $("#u-ok", md).addEventListener("click", (ev) => comBotao(ev.currentTarget, async () => {
+      const papel = $("#u-papel", md).value, orgao_id = papel === "orgao" ? $("#u-org", md).value : null;
+      if (papel === "orgao" && !orgao_id) return toast("Escolha o órgão.", "err");
+      try {
+        if (u) await S.api.adminUsuarios({ acao: "alterar", user_id: u.user_id, nome: $("#u-nome", md).value, papel, orgao_id, ativo: $("#u-ativo", md).value === "1" });
+        else {
+          const senha = $("#u-senha", md).value;
+          await S.api.adminUsuarios({ acao: "criar", nome: $("#u-nome", md).value, email: $("#u-email", md).value, papel, orgao_id, senha });
+          await confirmar("Usuário criado", `Envie ao servidor o endereço do sistema, o e-mail e a senha provisória: <b>${esc(senha)}</b>`, { ok: "Ok" });
+        }
+        fecharModal(); toast("Usuário salvo.", "ok"); viewUsuarios(cont);
+      } catch (e) { toast(erroMsg(e), "err"); }
+    }));
+  };
+  $("#u-novo").addEventListener("click", () => formUsuario(null));
+  $$("[data-u]", cont).forEach((tr) => {
+    const u = us.find((x) => x.user_id === tr.dataset.u);
+    $("[data-a=editar]", tr)?.addEventListener("click", () => formUsuario(u));
+    $("[data-a=senha]", tr)?.addEventListener("click", async () => {
+      const senha = senhaAleatoria();
+      if (!await confirmar("Nova senha provisória", `A senha de <b>${esc(u.nome)}</b> passará a ser <b>${esc(senha)}</b>. Ele deverá trocá-la no próximo acesso.`, { ok: "Redefinir" })) return;
+      try { await S.api.adminUsuarios({ acao: "redefinir_senha", user_id: u.user_id, senha }); toast("Senha redefinida.", "ok"); viewUsuarios(cont); }
+      catch (e) { toast(erroMsg(e), "err"); }
+    });
+  });
+}
+
+// -----------------------------------------------------------------------------
+// Parâmetros
+// -----------------------------------------------------------------------------
+async function viewParametros(cont) {
+  const lim = (inc) => S.cad.limites.find((l) => l.ano === S.ano && l.inciso === inc);
+  cont.innerHTML = `<h1>Parâmetros</h1><div class="card pad mt" style="max-width:640px">
+    <label class="f"><span>Prazo para as secretarias enviarem o PCA</span><input class="inp" type="date" id="pr-prazo" value="${esc(param("prazo_envio") || "")}"></label>
+    <label class="f"><span>Alerta do limite de dispensa (%)</span><input class="inp" id="pr-alerta" inputmode="numeric" value="${esc(param("alerta_percentual") || "80")}"></label>
+    <div class="fg"><label class="f"><span>Limite ${S.ano} - art. 75, I (R$)</span><input class="inp" id="pr-l1" value="${esc(numBR(lim("I")?.valor, 2))}"></label>
+      <label class="f"><span>Limite ${S.ano} - art. 75, II (R$)</span><input class="inp" id="pr-l2" value="${esc(numBR(lim("II")?.valor, 2))}"></label></div>
+    <p class="hint">${esc(lim("II")?.base_legal || "")}. Atualize quando sair o decreto federal com os valores de ${S.ano}.</p>
+    <div class="row"><span class="sp"></span><button class="btn btn-pri" id="pr-ok">Salvar</button></div></div>`;
+  $("#pr-ok").addEventListener("click", (ev) => comBotao(ev.currentTarget, async () => {
+    try {
+      await S.api.salvarParametro("prazo_envio", $("#pr-prazo").value || null);
+      await S.api.salvarParametro("alerta_percentual", String(parseBR($("#pr-alerta").value) || 80));
+      const l1 = parseBR($("#pr-l1").value), l2 = parseBR($("#pr-l2").value);
+      if (l1 > 0 && l1 !== Number(lim("I")?.valor)) await S.api.salvarLimite(S.ano, "I", l1);
+      if (l2 > 0 && l2 !== Number(lim("II")?.valor)) await S.api.salvarLimite(S.ano, "II", l2);
+      S.cad = await S.api.cadastros(); toast("Parâmetros salvos.", "ok"); viewParametros(cont);
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }));
+}
+
+// -----------------------------------------------------------------------------
+// Início
+// -----------------------------------------------------------------------------
+async function iniciarSessao() {
+  S.perfil = await S.api.perfil(S.user.id);
+  if (S.perfil && S.perfil.papel !== "pendente" && S.perfil.ativo) {
+    S.cad = await S.api.cadastros();
+    S.ano = Number(param("ano_pca") || 2027);
+  }
+  S.view = "inicio";
+  render();
+}
+(async function iniciar() {
+  try {
+    S.api = window.__API_MOCK__ || criarApi();
+  } catch (e) {
+    $("#app").innerHTML = `<main class="wrap"><div class="card pad login"><div class="aviso err">Não foi possível carregar o sistema. Verifique a internet e recarregue a página.</div></div></main>`;
+    return;
+  }
+  carregando($("#app"));
+  try {
+    S.user = await S.api.sessao();
+    if (S.user) await iniciarSessao(); else render();
+  } catch (e) { S.user = null; render(); toast(erroMsg(e), "err"); }
+})();
+</script>
+</body>
+</html>
