@@ -654,8 +654,7 @@ function linhaSugestao(s, editavel) {
   if (s.situacao === "pendente") {
     acoes = editavel ? (pontual
       ? `<button class="btn btn-sm btn-pri" data-a="ajustar">Incluir em ${S.ano}</button>`
-      : `<button class="btn btn-sm btn-pri" data-a="confirmar">${semQtd ? "Lançar" : "Confirmar"}</button>
-         ${semQtd ? "" : `<button class="btn btn-sm" data-a="ajustar">Ajustar valor</button>`}`)
+      : `<button class="btn btn-sm btn-pri" data-a="confirmar" title="Abre o item com o valor sugerido. Mantenha o valor para confirmar, ou mude e explique o motivo.">Lançar em ${S.ano}</button>`)
       + `<button class="btn btn-sm btn-ghost" data-a="dispensar">Não vou precisar</button>` : "";
   } else if (s.situacao === "dispensada") {
     acoes = `<div class="small muted" style="max-width:220px">Motivo: ${esc(s.motivo_dispensa || "")}</div>
@@ -907,7 +906,8 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
         <div style="flex:1;min-width:220px" class="small">${mesesBarras(sug.meses)}${esc(sug.detalhe || "")}
           <details style="margin-top:2px"><summary style="cursor:pointer;color:var(--pri)">Como calculamos</summary>${esc(sug.calculo)}</details></div></div>
       ${sug.aviso ? `<div class="small" style="color:var(--warn);margin-top:6px">${esc(sug.aviso)}</div>` : ""}
-      ${modo === "ajustar" && !it.id ? `<div class="small" style="margin-top:6px"><b>Ajuste a quantidade ou o valor unitário e explique o motivo da mudança.</b></div>` : ""}</div>`;
+      ${!it.id && sug.padrao !== "pontual" ? `<div class="small" style="margin-top:6px">O valor sugerido já vem preenchido. <b>Mantenha para confirmar</b>, ou mude a quantidade ou o valor unitário e explique o motivo.</div>` : ""}
+      ${!it.id && sug.padrao === "pontual" ? `<div class="small" style="margin-top:6px"><b>Compra pontual em 2026:</b> informe a quantidade e o valor unitário do que será comprado em ${S.ano} e explique o motivo.</div>` : ""}</div>`;
   }
   function passoDados() {
     const ro = !editavel;
