@@ -151,11 +151,21 @@ textarea.inp{min-height:76px;resize:vertical}
 .dif-ok{color:var(--ok)} .dif-up{color:var(--warn)} .dif-down{color:var(--pri)}
 .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--pri-soft);color:var(--pri);margin-left:6px;vertical-align:1px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px}
+.secao{border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;margin-bottom:12px}
+.sec-t{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--pri);margin-bottom:10px}
+.meses-sel{display:flex;flex-wrap:wrap;gap:6px}
+.meses-sel button{min-width:54px;border:1px solid #cfd5dd;background:#fff;border-radius:8px;padding:7px 8px;cursor:pointer;font-weight:500;text-transform:capitalize}
+.meses-sel button:hover{background:var(--pri-soft)}
+.meses-sel button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.meses-sel button:disabled{cursor:default}
+.fg-lp{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 16px}
 .chips button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
 @media (max-width:760px){
   .sug{grid-template-columns:1fr}
   .sug .acoes{flex-direction:row;flex-wrap:wrap;min-width:0}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fg-lp{grid-template-columns:1fr;gap:12px}
+  .meses-sel button{min-width:calc(25% - 5px)}
   .fg,.fg3{grid-template-columns:1fr}
   .span2{grid-column:auto}
   .tbl-itens{display:none}
@@ -299,6 +309,16 @@ const SIT_SUG = { pendente: ["A analisar", "b-warn"], confirmada: ["Confirmada",
 const PADRAO = { rotina: "Compra de rotina", contrato: "Contrato contínuo", consumo: "Cartão de frota", anual: "Compra anual ou eventual",
   pontual: "Compra pontual" };
 const MES_AB = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const listaMeses = (i) => (i?.meses_previstos?.length ? i.meses_previstos : (i?.mes_previsto ? [i.mes_previsto] : [])).map(Number).sort((a, b) => a - b);
+function mesesTexto(i, longo = false) {
+  const ms = listaMeses(i);
+  if (!ms.length) return "";
+  if (ms.length === 12) return "Todos os meses";
+  const nome = (k) => (longo ? MESES[k] : MES_AB[k - 1]);
+  if (ms.length > 2 && ms.every((k, j) => !j || k === ms[j - 1] + 1)) return `${nome(ms[0])} a ${nome(ms[ms.length - 1])}`;
+  if (!longo && ms.length > 4) return `${ms.length} meses`;
+  return ms.map(nome).join(", ");
+}
 const sugPor = (id) => (S.sugs || []).find((s) => s.id === id) || (S.sugsOrgao || []).find((s) => s.id === id);
 function mesesBarras(meses) {
   const v = (meses || []).map(Number), max = Math.max(1, ...v);
@@ -319,6 +339,14 @@ const FONTES = {
   midia_sitios: "Mídia especializada, tabelas oficiais ou sites (art. 23, §1º, III)",
   cotacao_fornecedores: "Cotação com no mínimo 3 fornecedores (art. 23, §1º, IV)",
   nfe: "Base de notas fiscais eletrônicas (art. 23, §1º, V)",
+  outro: "Outra fonte",
+};
+const FONTES_CURTO = {
+  painel_precos: "Painel de Preços / PNCP (inciso I)",
+  contratacoes_similares: "Contratações de órgãos públicos no último ano (inciso II)",
+  midia_sitios: "Sites, mídia especializada ou tabela oficial (inciso III)",
+  cotacao_fornecedores: "Cotação com 3 fornecedores (inciso IV)",
+  nfe: "Notas fiscais eletrônicas (inciso V)",
   outro: "Outra fonte",
 };
 const FORMAS = { unica: "Entrega/execução única", parcelada: "Entregas parceladas", continua: "Uso contínuo no ano" };
@@ -668,6 +696,7 @@ function itemDaSugestao(s) {
     especificacao: s.especificacao || "", unidade: s.unidade,
     quantidade: s.quantidade_sugerida, valor_unitario: s.valor_unitario_sugerido,
     mes_previsto: s.mes_sugerido, periodicidade: s.forma_sugerida, local_entrega: s.local_entrega || "",
+    meses_previstos: s.forma_sugerida === "unica" ? (s.mes_sugerido ? [s.mes_sugerido] : []) : (s.forma_sugerida ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : []),
     fonte_valor: "contratacoes_similares",
     fonte_valor_detalhe: `Execução 2026 do ${fonteCurta(s)}: ${s.n_compras} compra(s), ${brl0(s.valor_2026)} empenhados de ${s.periodo}`,
     respostas,
@@ -696,16 +725,16 @@ function tabelaItens(itens, editavel, compras = false) {
       <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td>
       <td class="num">${brl(i.valor_unitario)}</td>
       <td class="num"><b>${brl(i.valor_total)}</b></td>
-      <td>${esc(MESES[i.mes_previsto] || "")}</td>
+      <td title="${esc(mesesTexto(i, true))}">${esc(mesesTexto(i))}</td>
       <td>${badgeJust(i)}${(i.just_pendencias || []).length && i.just_status !== "aprovada" ? `<div class="small" style="color:var(--warn)">${i.just_pendencias.length} pendência(s)</div>` : ""}</td>
       <td class="num">${editavel ? `<button class="btn btn-sm btn-danger" data-excluir="${i.id}" title="Excluir">Excluir</button>` : ""}</td>
     </tr>`).join("");
   const cartoes = itens.map((i) => `<div class="item-m click" data-item="${i.id}">
       <div class="row"><b>${esc(i.produtos?.nome)}</b>${tag(i)}<span class="sp"></span>${badgeJust(i)}</div>
-      <div class="small muted">${numBR(i.quantidade)} ${esc(i.unidade)} × ${brl(i.valor_unitario)} = <b>${brl(i.valor_total)}</b> · ${esc(MESES[i.mes_previsto] || "")}</div>
+      <div class="small muted">${numBR(i.quantidade)} ${esc(i.unidade)} × ${brl(i.valor_unitario)} = <b>${brl(i.valor_total)}</b> · ${esc(mesesTexto(i))}</div>
     </div>`).join("");
   return `<div class="tbl-wrap tbl-itens"><table><thead><tr><th>Produto / serviço</th><th class="num">Quantidade</th><th class="num">Valor unit.</th>
-    <th class="num">Total</th><th>Mês</th><th>Justificativa</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <th class="num">Total</th><th>Meses</th><th>Justificativa</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>
     <div class="cards-m">${cartoes}</div>`;
 }
 function ligarTabelaItens(root, itens, editavel, compras = false) {
@@ -872,10 +901,11 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
   function blocoReferencia() {
     if (!sug) return "";
     return `<div class="ref"><div class="row" style="gap:6px"><b>Referência de 2026</b><span class="tag">sugestão 2026</span>
-        <span class="sp"></span>${badge(SIT_SUG, sug.situacao)}</div>
+        <span class="small muted">Produto do catálogo: ${esc(produto?.nome || sug.produto_nome || "")}</span><span class="sp"></span>${badge(SIT_SUG, sug.situacao)}</div>
       <div class="lin"><div><span class="small muted">Gasto em 2026</span><br><b>${brl0(sug.valor_2026)}</b></div>
         <div><span class="small muted">Sugestão ${S.ano}</span><br><b>${sug.padrao === "pontual" ? "zero" : brl0(sug.valor_sugerido)}</b></div>
-        <div style="flex:1;min-width:220px" class="small">${mesesBarras(sug.meses)}${esc(sug.detalhe || "")}<br>${esc(sug.calculo)}</div></div>
+        <div style="flex:1;min-width:220px" class="small">${mesesBarras(sug.meses)}${esc(sug.detalhe || "")}
+          <details style="margin-top:2px"><summary style="cursor:pointer;color:var(--pri)">Como calculamos</summary>${esc(sug.calculo)}</details></div></div>
       ${sug.aviso ? `<div class="small" style="color:var(--warn);margin-top:6px">${esc(sug.aviso)}</div>` : ""}
       ${modo === "ajustar" && !it.id ? `<div class="small" style="margin-top:6px"><b>Ajuste a quantidade ou o valor unitário e explique o motivo da mudança.</b></div>` : ""}</div>`;
   }
@@ -884,38 +914,54 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
     const corpo = $("#mi-corpo", m);
     const dis = ro ? "disabled" : "";
     const semQtdSug = sug && sug.quantidade_sugerida == null && sug.valor_sugerido > 0;
+    const meses = new Set(listaMeses(it));
+    let formaManual = !!it.id;
     corpo.innerHTML = `
       ${blocoReferencia()}
-      ${produto ? `<div class="escolhido mb"><div><div class="small muted">Produto ou serviço</div><b>${esc(produto.nome)}</b></div></div>` : ""}
-      <label class="f"><span>Especificação <em>*</em></span>
-        <textarea class="inp" id="d-esp" ${dis} placeholder="Descreva o que exatamente será comprado: características, tamanho, modelo, requisitos.">${esc(it.especificacao || "")}</textarea>
-        <div class="hint">A circular pede descrição precisa e suficiente para o fornecedor entender o que fornecer. Ex.: "papel sulfite A4, branco, 75 g/m², pacote com 500 folhas".</div></label>
-      <div class="fg3">
-        <label class="f"><span>Unidade <em>*</em></span><select class="inp" id="d-un" ${dis}>${opcoesUnidade(it.unidade || produto?.unidade_padrao)}</select></label>
-        <label class="f"><span>Quantidade para ${S.ano} <em>*</em></span><input class="inp" id="d-qtd" inputmode="decimal" ${dis} value="${esc(editNum(it.quantidade))}"></label>
-        <label class="f"><span>Valor unitário estimado (R$) <em>*</em></span><input class="inp" id="d-vu" inputmode="decimal" ${dis} value="${esc(editNum(it.valor_unitario, 2))}" placeholder="0,00"></label>
-      </div>
-      ${semQtdSug && !ro ? `<div class="hint" style="margin:-8px 0 10px">Informe o valor unitário e clique em
-        <button class="btn btn-ghost btn-sm" id="d-calcq" type="button">calcular a quantidade pela sugestão</button> (${brl(sug.valor_sugerido)} ÷ valor unitário).</div>` : ""}
-      <div class="aviso info" style="margin:-4px 0 14px" id="d-total"></div>
-      ${sug ? `<label class="f" id="d-motivo-l" style="display:none"><span>Por que o valor mudou em relação à sugestão? <em>*</em></span>
-        <textarea class="inp" id="d-motivo" ${dis}>${esc(it.motivo_ajuste || "")}</textarea>
-        <div class="hint">Ex.: abertura de nova unidade, mais vagas de acolhimento, reajuste do contrato, compra de 2026 que não se repete. Este motivo entra na memória de cálculo.</div></label>` : ""}
-      <div class="fg3">
-        <label class="f"><span>Mês em que vai precisar <em>*</em></span><select class="inp" id="d-mes" ${dis}><option value="">Escolha</option>
-          ${MESES.slice(1).map((n, i) => `<option value="${i + 1}" ${it.mes_previsto === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-        <label class="f"><span>Forma de fornecimento <em>*</em></span><select class="inp" id="d-forma" ${dis}><option value="">Escolha</option>
+      <section class="secao"><div class="sec-t">O que será comprado</div>
+        ${produto && !sug ? `<div class="small muted" style="margin:-4px 0 8px">Produto do catálogo: <b style="color:var(--txt)">${esc(produto.nome)}</b></div>` : ""}
+        <label class="f" style="margin-bottom:0"><span>Especificação <em>*</em></span>
+          <textarea class="inp" id="d-esp" ${dis} placeholder="O que exatamente será comprado: características, tamanho, modelo, requisitos.">${esc(it.especificacao || "")}</textarea>
+          <div class="hint">Escreva de forma que o fornecedor entenda o que entregar. Ex.: papel sulfite A4, branco, 75 g/m², pacote com 500 folhas.</div></label>
+      </section>
+      <section class="secao"><div class="sec-t">Quanto</div>
+        <div class="fg3">
+          <label class="f"><span>Unidade <em>*</em></span><select class="inp" id="d-un" ${dis}>${opcoesUnidade(it.unidade || produto?.unidade_padrao)}</select></label>
+          <label class="f"><span>Quantidade no ano <em>*</em></span><input class="inp" id="d-qtd" inputmode="decimal" ${dis} value="${esc(editNum(it.quantidade))}"></label>
+          <label class="f"><span>Valor unitário (R$) <em>*</em></span><input class="inp" id="d-vu" inputmode="decimal" ${dis} value="${esc(editNum(it.valor_unitario, 2))}" placeholder="0,00"></label>
+        </div>
+        ${semQtdSug && !ro ? `<div class="hint" style="margin:-8px 0 10px">Informe o valor unitário e clique em
+          <button class="btn btn-ghost btn-sm" id="d-calcq" type="button">calcular a quantidade pela sugestão</button> (${brl0(sug.valor_sugerido)} ÷ valor unitário).</div>` : ""}
+        <div class="aviso info" style="margin:0" id="d-total"></div>
+        ${sug ? `<label class="f" id="d-motivo-l" style="display:none;margin:12px 0 0"><span>Por que o valor mudou em relação à sugestão? <em>*</em></span>
+          <textarea class="inp" id="d-motivo" ${dis}>${esc(it.motivo_ajuste || "")}</textarea>
+          <div class="hint">Ex.: abertura de nova unidade, mais vagas de acolhimento, reajuste do contrato, compra de 2026 que não se repete. Este motivo entra na memória de cálculo.</div></label>` : ""}
+      </section>
+      <section class="secao"><div class="sec-t">Quando</div>
+        <div class="f" style="margin-bottom:8px"><span style="display:block;font-weight:500;margin-bottom:6px;font-size:14px">Em quais meses vai precisar? <em style="color:var(--err);font-style:normal">*</em>
+          <span class="muted" style="font-weight:400">Clique em um ou mais meses.</span></span>
+          <div class="meses-sel" id="d-meses" role="group" aria-label="Meses em que vai precisar">
+            ${MESES.slice(1).map((n, k) => `<button type="button" data-m="${k + 1}" title="${n}" ${dis}>${MES_AB[k]}</button>`).join("")}</div>
+          <div class="row small" style="margin-top:6px;gap:8px">${ro ? "" : `<button type="button" class="btn btn-ghost btn-sm" id="d-todos">Todos os meses</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="d-limpar">Limpar</button>`}<span class="muted" id="d-meses-txt"></span></div></div>
+        <label class="f" style="margin-bottom:0;max-width:320px"><span>Forma de fornecimento <em>*</em></span><select class="inp" id="d-forma" ${dis}><option value="">Escolha</option>
           ${Object.entries(FORMAS).map(([k, v]) => `<option value="${k}" ${it.periodicidade === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <label class="f"><span>Prioridade <em>*</em></span><select class="inp" id="d-pri" ${dis}><option value="">Escolha</option>
-          ${Object.entries(PRIORIDADES).map(([k, v]) => `<option value="${k}" ${it.prioridade === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-      </div>
-      <label class="f"><span>Local de entrega ou execução <em>*</em></span><input class="inp" id="d-local" ${dis} value="${esc(it.local_entrega || "")}" placeholder="Ex.: Almoxarifado da Secretaria, Rua..., ou 'nas 12 escolas da rede municipal'"></label>
-      <div class="fg">
-        <label class="f"><span>Como chegou ao valor unitário? <em>*</em></span><select class="inp" id="d-fonte" ${dis}><option value="">Escolha</option>
-          ${Object.entries(FONTES).map(([k, v]) => `<option value="${k}" ${it.fonte_valor === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <label class="f"><span>Detalhe da fonte</span><input class="inp" id="d-fdet" ${dis} value="${esc(it.fonte_valor_detalhe || "")}" placeholder="Ex.: mediana do Painel de Preços em 10/2026; ata nº ... do município X"></label>
-      </div>
-      <div class="aviso warn" id="d-aviso-cot" style="display:none;margin-top:0">Na cotação com fornecedores, a circular de Compras exige: justificar a escolha dos fornecedores, pedido formal de cotação (e-mail), propostas completas e assinadas, e análise crítica dos preços com memória de cálculo. Três orçamentos sozinhos não bastam.</div>`;
+      </section>
+      <section class="secao"><div class="sec-t">Onde e prioridade</div>
+        <div class="fg-lp">
+          <label class="f" style="margin-bottom:0"><span>Local de entrega ou execução <em>*</em></span><input class="inp" id="d-local" ${dis} value="${esc(it.local_entrega || "")}" placeholder="Ex.: Almoxarifado da Secretaria ou 'nas 12 escolas da rede municipal'"></label>
+          <label class="f" style="margin-bottom:0"><span>Prioridade <em>*</em></span><select class="inp" id="d-pri" ${dis}><option value="">Escolha</option>
+            ${Object.entries(PRIORIDADES).map(([k, v]) => `<option value="${k}" ${it.prioridade === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        </div>
+      </section>
+      <section class="secao"><div class="sec-t">De onde veio o preço</div>
+        <div class="fg">
+          <label class="f" style="margin-bottom:0"><span>Fonte do preço (art. 23, §1º) <em>*</em></span><select class="inp" id="d-fonte" ${dis}><option value="">Escolha</option>
+            ${Object.entries(FONTES_CURTO).map(([k, v]) => `<option value="${k}" ${it.fonte_valor === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+          <label class="f" style="margin-bottom:0"><span>Detalhe da fonte</span><input class="inp" id="d-fdet" ${dis} value="${esc(it.fonte_valor_detalhe || "")}" placeholder="Ex.: mediana do Painel de Preços em 10/2026"></label>
+        </div>
+        <div class="aviso warn" id="d-aviso-cot" style="display:none">Na cotação com fornecedores, a circular de Compras exige: justificar a escolha dos fornecedores, pedido formal de cotação (e-mail), propostas completas e assinadas, e análise crítica dos preços com memória de cálculo. Três orçamentos sozinhos não bastam.</div>
+      </section>`;
     const atualizarTotal = () => {
       const q = parseBR($("#d-qtd").value), v = parseBR($("#d-vu").value);
       const ok = isFinite(q) && isFinite(v);
@@ -925,6 +971,22 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
       $("#d-aviso-cot").style.display = $("#d-fonte").value === "cotacao_fornecedores" ? "" : "none";
       if (sug) $("#d-motivo-l").style.display = ok && Math.abs(tot - Number(sug.valor_sugerido)) >= tolSug(sug) ? "" : "none";
     };
+    const atualizarMeses = (mudouAgora) => {
+      $$("#d-meses [data-m]", m).forEach((b) => { const on = meses.has(Number(b.dataset.m)); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      const lista = [...meses].sort((a, b) => a - b);
+      $("#d-meses-txt", m).textContent = !lista.length ? "Nenhum mês escolhido." : lista.length === 12 ? "Todos os 12 meses."
+        : `${lista.length} ${lista.length === 1 ? "mês" : "meses"}: ${mesesTexto({ meses_previstos: lista }, true)}`;
+      if (mudouAgora && !formaManual && lista.length) {
+        const f = $("#d-forma");
+        f.value = lista.length === 1 ? "unica" : (f.value === "continua" ? "continua" : "parcelada");
+      }
+    };
+    $$("#d-meses [data-m]", m).forEach((b) => b.addEventListener("click", () => {
+      const k = Number(b.dataset.m); meses.has(k) ? meses.delete(k) : meses.add(k); atualizarMeses(true);
+    }));
+    $("#d-todos")?.addEventListener("click", () => { for (let k = 1; k <= 12; k++) meses.add(k); atualizarMeses(true); });
+    $("#d-limpar")?.addEventListener("click", () => { meses.clear(); atualizarMeses(true); });
+    $("#d-forma").addEventListener("change", () => { formaManual = true; });
     ["#d-qtd", "#d-vu", "#d-fonte"].forEach((s) => $(s).addEventListener("input", atualizarTotal));
     $("#d-fonte").addEventListener("change", atualizarTotal);
     $("#d-calcq")?.addEventListener("click", () => {
@@ -933,18 +995,18 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
       $("#d-qtd").value = editNum(Math.round(Number(sug.valor_sugerido) / v));
       atualizarTotal();
     });
-    atualizarTotal();
+    atualizarTotal(); atualizarMeses(false);
     if (!ro && (modo === "ajustar" || (sug && it.quantidade == null)) && !it.id) setTimeout(() => (it.quantidade == null ? $("#d-qtd") : $("#d-vu")).focus(), 50);
     $("#mi-ft", m).innerHTML = ro ? `<button class="btn" data-fechar>Fechar</button>`
       : `<button class="btn" data-fechar>Cancelar</button><button class="btn btn-pri" id="d-salvar">Salvar e ir para a justificativa</button>`;
     $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
-    $("#d-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, salvarDados));
+    $("#d-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => salvarDados([...meses].sort((a, b) => a - b))));
   }
-  async function salvarDados() {
+  async function salvarDados(mesesSel) {
     const campos = {
       especificacao: $("#d-esp").value.trim(), unidade: $("#d-un").value,
       quantidade: parseBR($("#d-qtd").value), valor_unitario: parseBR($("#d-vu").value),
-      mes_previsto: Number($("#d-mes").value) || null, periodicidade: $("#d-forma").value || null,
+      meses_previstos: mesesSel.length ? mesesSel : null, mes_previsto: mesesSel[0] || null, periodicidade: $("#d-forma").value || null,
       prioridade: $("#d-pri").value || null, local_entrega: $("#d-local").value.trim(),
       fonte_valor: $("#d-fonte").value || null, fonte_valor_detalhe: $("#d-fdet").value.trim() || null,
     };
@@ -952,11 +1014,11 @@ function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = 
     if (campos.especificacao.length < 10) falta.push("especificação");
     if (!(campos.quantidade > 0)) falta.push("quantidade");
     if (!(campos.valor_unitario >= 0) || !isFinite(campos.valor_unitario)) falta.push("valor unitário");
-    if (!campos.mes_previsto) falta.push("mês");
+    if (!mesesSel.length) falta.push("meses em que vai precisar");
     if (!campos.periodicidade) falta.push("forma de fornecimento");
     if (!campos.prioridade) falta.push("prioridade");
     if (campos.local_entrega.length < 3) falta.push("local de entrega");
-    if (!campos.fonte_valor) falta.push("como chegou ao valor");
+    if (!campos.fonte_valor) falta.push("fonte do preço");
     if (sug) {
       const tot = Math.round(campos.quantidade * campos.valor_unitario * 100) / 100;
       const mudouValor = Math.abs(tot - Number(sug.valor_sugerido)) >= tolSug(sug);
@@ -1231,23 +1293,23 @@ async function viewConsolidado(cont) {
     const seg = tr.dataset.seg;
     const its = itens.filter((i) => tipoPor(i.tipo_conta_id)?.segmento_id === seg);
     abrirModal(`<div class="hd"><h2 style="margin:0">${esc(segPor(seg)?.nome)}</h2><span class="sp"></span><button class="x" data-fechar>×</button></div>
-      <div class="bd tbl-wrap"><table><thead><tr><th>Órgão</th><th>Produto</th><th class="num">Quantidade</th><th class="num">Total</th><th>Mês</th></tr></thead><tbody>
+      <div class="bd tbl-wrap"><table><thead><tr><th>Órgão</th><th>Produto</th><th class="num">Quantidade</th><th class="num">Total</th><th>Meses</th></tr></thead><tbody>
       ${its.map((i) => `<tr><td>${esc(orgaoPor(i.orgao_id)?.nome_curto)}</td><td>${esc(i.produtos?.nome)}<div class="small muted">${esc((i.especificacao || "").slice(0, 90))}</div></td>
-        <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td><td class="num">${brl(i.valor_total)}</td><td>${esc(MESES[i.mes_previsto] || "")}</td></tr>`).join("")}
+        <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td><td class="num">${brl(i.valor_total)}</td><td>${esc(mesesTexto(i))}</td></tr>`).join("")}
       </tbody></table></div><div class="ft"><button class="btn" data-fechar>Fechar</button></div>`);
   }));
 }
 async function exportarCSV(itens) {
   let sugs = S.sugsAno;
   if (!sugs) { try { sugs = S.sugsAno = await S.api.sugestoes(S.ano); } catch (_) { sugs = []; } }
-  const cab = ["Órgão", "Produto", "Especificação", "Unidade", "Quantidade", "Valor unitário", "Valor total", "Mês", "Forma", "Prioridade",
+  const cab = ["Órgão", "Produto", "Especificação", "Unidade", "Quantidade", "Valor unitário", "Valor total", "Meses", "Forma", "Prioridade",
     "Local de entrega", "Fonte do valor", "Detalhe da fonte", "Tipo de conta", "Segmento", "Inciso art. 75", "Situação do PCA", "Justificativa",
     "Origem", "Gasto 2026 (referência)", "Valor sugerido", "Motivo do ajuste",
     "Necessidade", "Objeto", "Memória de cálculo", "Estimativa do valor", "Solução escolhida", "Observação de Compras"];
   const n = (v, d = 2) => Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: 3, useGrouping: false });
   const lin = itens.map((i) => { const t = tipoPor(i.tipo_conta_id), s = segPor(t?.segmento_id), sg = sugs.find((x) => x.id === i.sugestao_id); return [
     orgaoPor(i.orgao_id)?.nome, i.produtos?.nome, i.especificacao, i.unidade, n(i.quantidade, 0), n(i.valor_unitario), n(i.valor_total),
-    MESES[i.mes_previsto] || "", FORMAS[i.periodicidade] || "", PRIORIDADES[i.prioridade] || "", i.local_entrega, FONTES[i.fonte_valor] || "",
+    mesesTexto(i, true), FORMAS[i.periodicidade] || "", PRIORIDADES[i.prioridade] || "", i.local_entrega, FONTES[i.fonte_valor] || "",
     i.fonte_valor_detalhe, t?.nome, s?.nome, s?.inciso_art75 || "", STATUS_PCA[i.pca?.status]?.[0] || "", STATUS_JUST[situacaoJust(i)]?.[0] || "",
     sg ? "Sugestão de 2026: " + sg.titulo : "Lançado pela secretaria", sg ? n(sg.valor_2026) : "", sg ? n(sg.valor_sugerido) : "", i.motivo_ajuste || "",
     i.just_necessidade, i.just_objeto, i.just_memoria_calculo, i.just_estimativa_valor, i.just_solucao, i.obs_compras]; });
