@@ -127,7 +127,35 @@ textarea.inp{min-height:76px;resize:vertical}
 .item-m{padding:12px 14px;border-bottom:1px solid var(--line)}
 .lim-ok{color:var(--ok)} .lim-warn{color:var(--warn)} .lim-err{color:var(--err)}
 .mt{margin-top:16px} .mb{margin-bottom:16px}
+/* sugestões de 2026 */
+.sug-hd{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sug-filtro{display:flex;gap:6px;flex-wrap:wrap}
+.sug-filtro button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.sug-filtro button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.sug{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);align-items:start}
+.sug:last-child{border-bottom:0}
+.sug.feita{background:#fbfcfd}
+.sug .tit{font-weight:600;line-height:1.35}
+.sug .val{display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:13px;align-items:baseline}
+.sug .val span{color:var(--muted)}
+.sug .val b{font-size:15px;text-align:right;white-space:nowrap}
+.sug .acoes{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:150px}
+.sug details{font-size:13px;margin-top:6px}
+.sug details summary{cursor:pointer;color:var(--pri)}
+.meses{display:inline-flex;align-items:flex-end;gap:2px;height:22px;vertical-align:middle;margin-right:6px}
+.meses i{display:block;width:6px;background:#9ec5f4;border-radius:1px 1px 0 0;min-height:1px}
+.meses i.z{background:#e3e7eb}
+.ref{background:#f2f7fd;border:1px solid #cfe0f1;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.ref .lin{display:flex;gap:18px;flex-wrap:wrap;margin-top:4px}
+.ref .lin b{font-size:16px}
+.dif-ok{color:var(--ok)} .dif-up{color:var(--warn)} .dif-down{color:var(--pri)}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--pri-soft);color:var(--pri);margin-left:6px;vertical-align:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 12px}
+.chips button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
 @media (max-width:760px){
+  .sug{grid-template-columns:1fr}
+  .sug .acoes{flex-direction:row;flex-wrap:wrap;min-width:0}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fg,.fg3{grid-template-columns:1fr}
   .span2{grid-column:auto}
   .tbl-itens{display:none}
@@ -160,6 +188,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const brl0 = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const numBR = (v, d = 3) => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: d });
 const parseBR = (s) => {
   s = String(s ?? "").trim().replace(/[R$\s]/g, "");
@@ -199,18 +228,20 @@ function abrirModal(html, { tamanho = "" } = {}) {
 }
 function fecharModal() { $("#modal-root").innerHTML = ""; }
 // Confirmação em camada própria, para não fechar a janela que estiver aberta por baixo
-function confirmar(titulo, texto, { ok = "Confirmar", perigo = false, campo = null } = {}) {
+function confirmar(titulo, texto, { ok = "Confirmar", perigo = false, campo = null, chips = null } = {}) {
   return new Promise((resolve) => {
     const root = $("#confirm-root");
     root.innerHTML = `<div class="overlay" style="z-index:70"><div class="modal sm" role="alertdialog" aria-modal="true">
       <div class="hd"><h2 style="margin:0">${esc(titulo)}</h2><span class="sp"></span><button class="x" data-cf="0">×</button></div>
       <div class="bd"><p style="margin-top:0">${texto}</p>
         ${campo ? `<label class="f"><span>${esc(campo)}</span><textarea class="inp" id="cf-campo"></textarea></label>` : ""}
+        ${campo && chips?.length ? `<div class="chips">${chips.map((c, i) => `<button type="button" data-chip="${i}">${esc(c)}</button>`).join("")}</div>` : ""}
       </div>
       <div class="ft"><button class="btn" data-cf="0">Cancelar</button><button class="btn ${perigo ? "btn-danger" : "btn-pri"}" id="cf-ok">${esc(ok)}</button></div>
     </div></div>`;
     const fim = (v) => { root.innerHTML = ""; resolve(v); };
     $$("[data-cf]", root).forEach((b) => b.addEventListener("click", () => fim(null)));
+    $$("[data-chip]", root).forEach((b) => b.addEventListener("click", () => { $("#cf-campo", root).value = chips[Number(b.dataset.chip)]; $("#cf-campo", root).focus(); }));
     $("#cf-ok", root).addEventListener("click", () => {
       const v = campo ? $("#cf-campo", root).value.trim() : true;
       if (campo && !v) { toast("Preencha o campo.", "err"); return; }
@@ -256,8 +287,32 @@ const STATUS_PCA = {
   devolvido: ["Devolvido para ajustes", "b-err"],
   aprovado: ["Aprovado", "b-ok"],
 };
-const STATUS_JUST = { sem: ["Sem justificativa", "b-cinza"], gerada: ["Revisar e aprovar", "b-warn"], aprovada: ["Aprovada", "b-ok"] };
+const STATUS_JUST = { sem: ["Sem justificativa", "b-cinza"], gerada: ["Aguardando validação", "b-warn"],
+  validada: ["Validada: falta aprovar", "b-azul"], aprovada: ["Aprovada", "b-ok"] };
 const badge = (map, k) => { const [t, c] = map[k] || [k, "b-cinza"]; return `<span class="badge ${c}">${esc(t)}</span>`; };
+// situação da justificativa: só pode aprovar depois que a IA validar o conteúdo atual
+const situacaoJust = (i) => i.just_status === "aprovada" ? "aprovada" : i.just_status === "gerada" ? (i.just_validada ? "validada" : "gerada") : "sem";
+const badgeJust = (i) => badge(STATUS_JUST, situacaoJust(i));
+// sugestões com base nos gastos do ano anterior
+const SIT_SUG = { pendente: ["A analisar", "b-warn"], confirmada: ["Confirmada", "b-ok"], ajustada: ["Lançada com outro valor", "b-azul"],
+  dispensada: ["Não vai precisar", "b-cinza"] };
+const PADRAO = { rotina: "Compra de rotina", contrato: "Contrato contínuo", consumo: "Cartão de frota", anual: "Compra anual ou eventual",
+  pontual: "Compra pontual" };
+const MES_AB = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const sugPor = (id) => (S.sugs || []).find((s) => s.id === id) || (S.sugsOrgao || []).find((s) => s.id === id);
+function mesesBarras(meses) {
+  const v = (meses || []).map(Number), max = Math.max(1, ...v);
+  return `<span class="meses" role="img" aria-label="Gasto por mês em 2026">${v.map((x, i) =>
+    `<i class="${x > 0 ? "" : "z"}" style="height:${x > 0 ? Math.max(3, Math.round(x / max * 22)) : 1}px" title="${MES_AB[i]}: ${brl(x)}"></i>`).join("")}</span>`;
+}
+const fonteCurta = (s) => String(s?.fonte || "").replace(/^Execução \d{4} d[oa] /, "").replace(/\s*\(.*\)$/, "");
+const unidadesTexto = (s, n = 4) => (s.unidades || []).filter((u) => u.nome !== "Não informado").slice(0, n).map((u) => u.nome).join(", ");
+function difTexto(total, sugerido) {
+  if (Math.abs(total - sugerido) < 1) return `<span class="dif-ok">igual à sugestão</span>`;
+  if (!(sugerido > 0)) return `<span class="dif-up">sugestão era zero (compra pontual em 2026)</span>`;
+  const p = (total - sugerido) / sugerido * 100;
+  return `<span class="${p > 0 ? "dif-up" : "dif-down"}">${numBR(Math.abs(p), 1)}% ${p > 0 ? "acima" : "abaixo"} da sugestão (${brl0(sugerido)})</span>`;
+}
 const FONTES = {
   painel_precos: "Painel de Preços / PNCP (art. 23, §1º, I)",
   contratacoes_similares: "Contratações similares de órgãos públicos no último ano (art. 23, §1º, II)",
@@ -341,6 +396,14 @@ function criarApi() {
     },
     async excluirItem(id) { ok(await sb.from("pca_itens").delete().eq("id", id)); },
     async gerarJustificativa(itemId) { return invocar("ia", { acao: "justificativa", item_id: itemId }); },
+    async validarJustificativa(itemId) { return invocar("ia", { acao: "validar", item_id: itemId }); },
+    async sugestoes(ano, orgaoId) {
+      let q = sb.from("sugestoes_situacao").select("*").eq("ano", ano);
+      if (orgaoId) q = q.eq("orgao_id", orgaoId);
+      return ok(await q.order("orgao_id").order("ordem"));
+    },
+    async dispensarSugestao(id, motivo) { return ok(await sb.rpc("dispensar_sugestao", { p_id: id, p_motivo: motivo })); },
+    async reabrirSugestao(id) { return ok(await sb.rpc("reabrir_sugestao", { p_id: id })); },
     async sugerirConta(texto) { return invocar("ia", { acao: "sugerir_conta", texto }); },
     async enviarPca(id) { return ok(await sb.rpc("enviar_pca", { p_pca: id })); },
     async analisarPca(id, status, obs) { return ok(await sb.rpc("analisar_pca", { p_pca: id, p_status: status, p_obs: obs || null })); },
@@ -469,55 +532,176 @@ function renderTrocaSenha(app, obrigatoria) {
 async function viewMeuPca(main) {
   carregando(main);
   const pca = await S.api.meuPca(S.ano);
-  const itens = await S.api.itens(pca.id);
-  S.pca = pca; S.itens = itens;
+  const [itens, sugs] = await Promise.all([S.api.itens(pca.id), S.api.sugestoes(S.ano, pca.orgao_id)]);
+  S.pca = pca; S.itens = itens; S.sugs = sugs;
   desenharMeuPca(main);
 }
+async function recarregarSugestoes() {
+  try { S.sugs = await S.api.sugestoes(S.ano, S.pca.orgao_id); } catch (e) { toast(erroMsg(e), "err"); }
+}
 function desenharMeuPca(main) {
-  const pca = S.pca, itens = S.itens, o = orgaoPor(pca.orgao_id);
+  const pca = S.pca, itens = S.itens, sugs = S.sugs || [], o = orgaoPor(pca.orgao_id);
   const editavel = ["em_elaboracao", "devolvido"].includes(pca.status);
   const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
   const aprov = itens.filter((i) => i.just_status === "aprovada").length;
+  const pendSug = sugs.filter((s) => s.situacao === "pendente").length;
   const prazo = param("prazo_envio");
+  const falta = [];
+  if (pendSug) falta.push(`analisar ${pendSug} sugestão(ões) de 2026`);
+  if (itens.length - aprov) falta.push(`aprovar ${itens.length - aprov} justificativa(s)`);
+  if (!itens.length) falta.push("lançar pelo menos um item");
   main.innerHTML = `
   <section class="card pad">
     <div class="hero">${tile(o)}<div style="min-width:0"><h1>${esc(o?.nome)}</h1>
       <div class="row small">${badge(STATUS_PCA, pca.status)}${prazo ? `<span class="muted">Prazo para envio: <b>${dataBR(prazo)}</b></span>` : ""}</div></div>
       <span class="sp"></span>
       ${editavel ? `<button class="btn btn-pri" id="b-novo">+ Adicionar item</button>
-        <button class="btn btn-ok" id="b-enviar" ${itens.length && aprov === itens.length ? "" : "disabled"}
-          title="Todas as justificativas precisam estar aprovadas">Enviar para Compras</button>` : ""}
+        <button class="btn btn-ok" id="b-enviar" ${falta.length ? "disabled" : ""}
+          title="${falta.length ? "Antes de enviar: " + esc(falta.join("; ")) : "Enviar o PCA ao Setor de Compras"}">Enviar para Compras</button>` : ""}
     </div>
     ${pca.status === "devolvido" && pca.obs_compras ? `<div class="aviso err"><b>Devolvido pelo Setor de Compras:</b> ${esc(pca.obs_compras)}</div>` : ""}
     ${pca.status === "enviado" ? `<div class="aviso warn">PCA enviado em ${dataBR(pca.enviado_em)}. Aguardando análise do Setor de Compras; não é possível alterar.</div>` : ""}
     ${pca.status === "aprovado" ? `<div class="aviso ok">PCA aprovado pelo Setor de Compras${pca.obs_compras ? ": " + esc(pca.obs_compras) : "."}</div>` : ""}
+    ${editavel && falta.length && (itens.length || sugs.length) ? `<div class="aviso info">Para enviar ao Setor de Compras falta: <b>${esc(falta.join("; "))}</b>.</div>` : ""}
     <div class="kpis">
+      ${sugs.length ? `<div class="kpi"><span>Sugestões de 2026 analisadas</span><b>${sugs.length - pendSug} de ${sugs.length}</b></div>` : ""}
       <div class="kpi"><span>Itens lançados</span><b>${itens.length}</b></div>
       <div class="kpi"><span>Valor total estimado</span><b>${brl(total)}</b></div>
       <div class="kpi"><span>Justificativas aprovadas</span><b>${aprov} de ${itens.length}</b></div>
     </div>
   </section>
+  ${sugs.length ? `<section class="card mt" id="sec-sug"></section>` : ""}
   <section class="card mt">
+    <div class="sug-hd"><div><h2 style="margin:0">Itens do PCA ${S.ano}</h2>
+      <div class="small muted">Itens confirmados das sugestões e itens novos lançados pela secretaria.</div></div></div>
     ${itens.length ? tabelaItens(itens, editavel) : `<div class="vazio"><p><b>Nenhum item lançado ainda.</b></p>
-      <p>Clique em <b>Adicionar item</b> e digite o que a secretaria vai precisar em ${S.ano}: combustível, material de expediente, gás, coffee break, manutenção...</p></div>`}
+      <p>${sugs.length ? "Comece pelas sugestões acima, ou clique em <b>Adicionar item</b> para lançar algo novo." :
+        `Clique em <b>Adicionar item</b> e digite o que a secretaria vai precisar em ${S.ano}: combustível, material de expediente, gás, coffee break, manutenção...`}</p></div>`}
   </section>`;
   $("#b-novo")?.addEventListener("click", () => modalItem({ pca_id: pca.id }, { editavel: true }));
   $("#b-enviar")?.addEventListener("click", enviarPca);
   ligarTabelaItens(main, itens, editavel);
+  if (sugs.length) desenharSugestoes($("#sec-sug", main), editavel);
 }
+
+// ---- lista de sugestões (gastos de 2026)
+function desenharSugestoes(box, editavel) {
+  const sugs = S.sugs || [];
+  const n = { pendente: 0, feitas: 0 };
+  sugs.forEach((s) => { if (s.situacao === "pendente") n.pendente++; else n.feitas++; });
+  if (!S.filtroSug) S.filtroSug = n.pendente ? "pendente" : "todas";
+  const f = S.filtroSug;
+  const lista = sugs.filter((s) => f === "todas" || (f === "pendente" ? s.situacao === "pendente" : s.situacao !== "pendente"));
+  const tot26 = sugs.reduce((a, s) => a + Number(s.valor_2026 || 0), 0);
+  const periodo = sugs[0]?.periodo || "";
+  box.innerHTML = `
+    <div class="sug-hd"><div style="flex:1;min-width:240px"><h2 style="margin:0">Sugestões com base nos gastos de 2026</h2>
+      <div class="small muted">O Setor de Compras preparou ${sugs.length} sugestões com o que foi gasto em 2026: ${brl0(tot26)} em empenhos de ${esc(periodo)} (${esc(fonteCurta(sugs[0]))}).
+      Para cada uma: <b>confirme</b>, <b>ajuste o valor</b> ou diga que <b>não vai precisar</b>. Itens novos continuam pelo botão Adicionar item.</div></div>
+      <div class="sug-filtro" role="tablist">
+        <button data-f="pendente" class="${f === "pendente" ? "on" : ""}">A analisar (${n.pendente})</button>
+        <button data-f="feitas" class="${f === "feitas" ? "on" : ""}">Analisadas (${n.feitas})</button>
+        <button data-f="todas" class="${f === "todas" ? "on" : ""}">Todas (${sugs.length})</button></div></div>
+    <div id="sug-lista">${lista.length ? lista.map((s) => linhaSugestao(s, editavel)).join("") :
+      `<div class="vazio">${f === "pendente" ? "Todas as sugestões já foram analisadas." : "Nenhuma sugestão analisada ainda."}</div>`}</div>`;
+  $$("[data-f]", box).forEach((b) => b.addEventListener("click", () => { S.filtroSug = b.dataset.f; desenharSugestoes(box, editavel); }));
+  $$("[data-sug]", box).forEach((el) => {
+    const s = sugs.find((x) => x.id == el.dataset.sug);
+    $("[data-a=confirmar]", el)?.addEventListener("click", () => abrirSugestao(s, "confirmar"));
+    $("[data-a=ajustar]", el)?.addEventListener("click", () => abrirSugestao(s, "ajustar"));
+    $("[data-a=dispensar]", el)?.addEventListener("click", () => dispensarSugestao(s));
+    $("[data-a=reabrir]", el)?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => reabrirSugestao(s)));
+    $("[data-a=item]", el)?.addEventListener("click", () => {
+      const it = S.itens.find((x) => x.id === s.item_id);
+      if (it) modalItem(it, { editavel });
+    });
+  });
+}
+function linhaSugestao(s, editavel) {
+  const pontual = s.padrao === "pontual";
+  const semQtd = s.quantidade_sugerida == null;
+  const liqBaixo = Number(s.liquidado_2026) > 0 && Number(s.liquidado_2026) < 0.7 * Number(s.valor_2026);
+  const un = unidadesTexto(s);
+  let acoes = "";
+  if (s.situacao === "pendente") {
+    acoes = editavel ? (pontual
+      ? `<button class="btn btn-sm btn-pri" data-a="ajustar">Incluir em ${S.ano}</button>`
+      : `<button class="btn btn-sm btn-pri" data-a="confirmar">${semQtd ? "Lançar" : "Confirmar"}</button>
+         ${semQtd ? "" : `<button class="btn btn-sm" data-a="ajustar">Ajustar valor</button>`}`)
+      + `<button class="btn btn-sm btn-ghost" data-a="dispensar">Não vou precisar</button>` : "";
+  } else if (s.situacao === "dispensada") {
+    acoes = `<div class="small muted" style="max-width:220px">Motivo: ${esc(s.motivo_dispensa || "")}</div>
+      ${editavel ? `<button class="btn btn-sm" data-a="reabrir">Desfazer</button>` : ""}`;
+  } else {
+    acoes = `<div class="small">Lançado: <b>${brl(s.item_valor)}</b></div>
+      ${s.situacao === "ajustada" && s.motivo_ajuste ? `<div class="small muted" style="max-width:220px">${esc(s.motivo_ajuste)}</div>` : ""}
+      <button class="btn btn-sm" data-a="item">Abrir item</button>`;
+  }
+  return `<div class="sug ${s.situacao !== "pendente" ? "feita" : ""}" data-sug="${s.id}">
+    <div style="min-width:0"><div class="tit">${esc(s.titulo)}</div>
+      <div class="small muted" style="margin-top:3px">${mesesBarras(s.meses)}${esc(s.detalhe || "")}${un ? " · " + esc(un) : ""}</div>
+      <details><summary>Como calculamos</summary><div style="margin-top:4px">${esc(s.calculo)}</div>
+        ${s.aviso ? `<div class="aviso warn" style="margin-top:6px">${esc(s.aviso)}</div>` : ""}</details>
+      ${s.aviso && s.situacao === "pendente" ? `<div class="small" style="color:var(--warn);margin-top:4px">${esc(s.aviso.split(". ")[0].replace(/\.+$/, ""))}.</div>` : ""}
+    </div>
+    <div class="val"><span>Gasto em 2026</span><b>${brl0(s.valor_2026)}</b>
+      ${liqBaixo ? `<span>efetivamente usado</span><b style="font-size:13px;font-weight:600">${brl0(s.liquidado_2026)}</b>` : ""}
+      <span>Sugestão ${S.ano}</span><b>${pontual ? "zero" : brl0(s.valor_sugerido)}</b>
+      <span>${esc(PADRAO[s.padrao] || "")}</span><span></span></div>
+    <div class="acoes">${badge(SIT_SUG, s.situacao)}${acoes}</div>
+  </div>`;
+}
+// abre o item já preenchido a partir da sugestão
+function abrirSugestao(s, modo) {
+  const it = itemDaSugestao(s);
+  modalItem(it, { editavel: true, sugestao: s, modo });
+}
+function itemDaSugestao(s) {
+  const un = unidadesTexto(s, 6);
+  const respostas = {
+    calculo_quantidade: `Estimativa com base no gasto de 2026 (empenhos de ${s.periodo} do ${fonteCurta(s)}): ${s.detalhe} ${s.calculo}`,
+  };
+  if (un) respostas.atendidos = un;
+  return {
+    pca_id: S.pca.id, produto_id: s.produto_id, sugestao_id: s.id,
+    produtos: { nome: s.produto_nome, unidade_padrao: s.produto_unidade || s.unidade },
+    especificacao: s.especificacao || "", unidade: s.unidade,
+    quantidade: s.quantidade_sugerida, valor_unitario: s.valor_unitario_sugerido,
+    mes_previsto: s.mes_sugerido, periodicidade: s.forma_sugerida, local_entrega: s.local_entrega || "",
+    fonte_valor: "contratacoes_similares",
+    fonte_valor_detalhe: `Execução 2026 do ${fonteCurta(s)}: ${s.n_compras} compra(s), ${brl0(s.valor_2026)} empenhados de ${s.periodo}`,
+    respostas,
+  };
+}
+async function dispensarSugestao(s) {
+  const motivo = await confirmar("Não vou precisar", `Por que <b>${esc(s.titulo)}</b> não entra no PCA de ${S.ano}? O Setor de Compras verá este motivo.`,
+    { ok: "Confirmar", campo: "Motivo", chips: s.padrao === "pontual"
+      ? ["Compra pontual em 2026; não há previsão de nova compra.", "Já foi comprado e atende a demanda de " + S.ano + "."]
+      : ["Será atendido por outro contrato ou ata.", "Não haverá essa demanda em " + S.ano + ".", "Será comprado por outra secretaria."] });
+  if (!motivo) return;
+  if (motivo.length < 5) return toast("Explique o motivo com um pouco mais de detalhe.", "err");
+  try { await S.api.dispensarSugestao(s.id, motivo); await recarregarSugestoes(); toast("Sugestão marcada como não necessária.", "ok"); desenharMeuPca($("#main")); }
+  catch (e) { toast(erroMsg(e), "err"); }
+}
+async function reabrirSugestao(s) {
+  try { await S.api.reabrirSugestao(s.id); await recarregarSugestoes(); toast("Sugestão voltou para análise.", "ok"); desenharMeuPca($("#main")); }
+  catch (e) { toast(erroMsg(e), "err"); }
+}
+
 function tabelaItens(itens, editavel, compras = false) {
+  const tag = (i) => i.sugestao_id ? `<span class="tag" title="Item criado a partir da sugestão de 2026">sugestão 2026</span>` : "";
   const linhas = itens.map((i) => `<tr class="click" data-item="${i.id}">
-      <td><b>${esc(i.produtos?.nome)}</b><div class="small muted">${esc((i.especificacao || "").slice(0, 110))}${(i.especificacao || "").length > 110 ? "…" : ""}</div>
+      <td><b>${esc(i.produtos?.nome)}</b>${tag(i)}<div class="small muted">${esc((i.especificacao || "").slice(0, 110))}${(i.especificacao || "").length > 110 ? "…" : ""}</div>
         ${compras ? `<div class="small muted">Conta: ${esc(tipoPor(i.tipo_conta_id)?.nome)}</div>` : ""}</td>
       <td class="num">${numBR(i.quantidade)} ${esc(i.unidade)}</td>
       <td class="num">${brl(i.valor_unitario)}</td>
       <td class="num"><b>${brl(i.valor_total)}</b></td>
       <td>${esc(MESES[i.mes_previsto] || "")}</td>
-      <td>${badge(STATUS_JUST, i.just_status)}${(i.just_pendencias || []).length && i.just_status !== "aprovada" ? `<div class="small" style="color:var(--warn)">${i.just_pendencias.length} pendência(s)</div>` : ""}</td>
+      <td>${badgeJust(i)}${(i.just_pendencias || []).length && i.just_status !== "aprovada" ? `<div class="small" style="color:var(--warn)">${i.just_pendencias.length} pendência(s)</div>` : ""}</td>
       <td class="num">${editavel ? `<button class="btn btn-sm btn-danger" data-excluir="${i.id}" title="Excluir">Excluir</button>` : ""}</td>
     </tr>`).join("");
   const cartoes = itens.map((i) => `<div class="item-m click" data-item="${i.id}">
-      <div class="row"><b>${esc(i.produtos?.nome)}</b><span class="sp"></span>${badge(STATUS_JUST, i.just_status)}</div>
+      <div class="row"><b>${esc(i.produtos?.nome)}</b>${tag(i)}<span class="sp"></span>${badgeJust(i)}</div>
       <div class="small muted">${numBR(i.quantidade)} ${esc(i.unidade)} × ${brl(i.valor_unitario)} = <b>${brl(i.valor_total)}</b> · ${esc(MESES[i.mes_previsto] || "")}</div>
     </div>`).join("");
   return `<div class="tbl-wrap tbl-itens"><table><thead><tr><th>Produto / serviço</th><th class="num">Quantidade</th><th class="num">Valor unit.</th>
@@ -532,15 +716,21 @@ function ligarTabelaItens(root, itens, editavel, compras = false) {
   }));
   $$("[data-excluir]", root).forEach((b) => b.addEventListener("click", async () => {
     const it = itens.find((x) => x.id == b.dataset.excluir);
-    if (!await confirmar("Excluir item", `Excluir <b>${esc(it.produtos?.nome)}</b> do PCA?`, { ok: "Excluir", perigo: true })) return;
-    try { await S.api.excluirItem(it.id); S.itens = S.itens.filter((x) => x.id !== it.id); toast("Item excluído.", "ok"); desenharMeuPca($("#main")); }
-    catch (e) { toast(erroMsg(e), "err"); }
+    const daSug = it.sugestao_id ? "<br><br>Ele veio de uma sugestão de 2026: a sugestão volta para a lista <b>A analisar</b>." : "";
+    if (!await confirmar("Excluir item", `Excluir <b>${esc(it.produtos?.nome)}</b> do PCA?${daSug}`, { ok: "Excluir", perigo: true })) return;
+    try {
+      await S.api.excluirItem(it.id); S.itens = S.itens.filter((x) => x.id !== it.id);
+      if (it.sugestao_id) await recarregarSugestoes();
+      toast("Item excluído.", "ok"); desenharMeuPca($("#main"));
+    } catch (e) { toast(erroMsg(e), "err"); }
   }));
 }
 async function enviarPca() {
   const total = S.itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+  const disp = (S.sugs || []).filter((s) => s.situacao === "dispensada").length;
   if (!await confirmar("Enviar PCA para o Setor de Compras",
-    `Serão enviados <b>${S.itens.length} itens</b>, total estimado de <b>${brl(total)}</b>. Depois do envio só o Setor de Compras pode devolver para ajustes.`,
+    `Serão enviados <b>${S.itens.length} itens</b>, total estimado de <b>${brl(total)}</b>${disp ? `, e ${disp} sugestão(ões) de 2026 marcadas como não necessárias` : ""}.
+     Depois do envio só o Setor de Compras pode devolver para ajustes.`,
     { ok: "Enviar" })) return;
   try { S.pca = await S.api.enviarPca(S.pca.id); toast("PCA enviado ao Setor de Compras.", "ok"); desenharMeuPca($("#main")); }
   catch (e) { toast(erroMsg(e), "err"); }
@@ -549,24 +739,29 @@ async function enviarPca() {
 // -----------------------------------------------------------------------------
 // Item: produto -> dados -> justificativa
 // -----------------------------------------------------------------------------
-function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
+const tolSug = (s) => Math.max(1, Number(s?.valor_sugerido || 0) * 0.005);   // diferença até 0,5% conta como "igual à sugestão"
+const MARCA_AJUSTE = "Ajuste em relação à sugestão de 2026:";
+function modalItem(itemOriginal, { editavel = true, compras = false, sugestao = null, modo = null } = {}) {
   const it = JSON.parse(JSON.stringify(itemOriginal));
   it.respostas = it.respostas || {};
+  let sug = sugestao || (it.sugestao_id ? sugPor(it.sugestao_id) : null);
   let produto = it.produto_id ? { id: it.produto_id, nome: it.produtos?.nome, unidade_padrao: it.produtos?.unidade_padrao || it.unidade } : null;
-  let passo = !it.id ? 1 : (compras || !editavel ? 3 : 2);
+  let passo = !it.id && !sug ? 1 : (compras || !editavel ? 3 : 2);
   const o = orgaoPor(it.orgao_id || S.pca?.orgao_id);
   const m = abrirModal(`<div class="hd">${tile(o, true)}<div><h2 style="margin:0" id="mi-tit"></h2><div class="small muted">${esc(o?.nome || "")}</div></div>
       <span class="sp"></span><button class="x" data-fechar aria-label="Fechar">×</button></div>
     <div class="bd"><nav class="tabs" id="mi-tabs"></nav><div id="mi-corpo"></div></div>
     <div class="ft" id="mi-ft"></div>`);
-  const atualizarLista = () => {
-    if (!S.itens) return;
+  const atualizarLista = async () => {
+    if (compras || !S.itens) return;
     const i = S.itens.findIndex((x) => x.id === it.id);
-    if (i >= 0) S.itens[i] = JSON.parse(JSON.stringify(it)); else S.itens.push(JSON.parse(JSON.stringify(it)));
-    if ($("#main") && !compras) desenharMeuPca($("#main"));
+    const copia = JSON.parse(JSON.stringify(it));
+    if (i >= 0) S.itens[i] = copia; else S.itens.push(copia);
+    if (it.sugestao_id) await recarregarSugestoes();
+    if ($("#main")) desenharMeuPca($("#main"));
   };
   const desenhar = () => {
-    $("#mi-tit", m).textContent = produto ? produto.nome : "Novo item";
+    $("#mi-tit", m).textContent = sug ? sug.titulo : (produto ? produto.nome : "Novo item");
     const tabs = [[1, "1. Produto ou serviço", editavel], [2, "2. Quantidade e valor", !!produto], [3, "3. Justificativa", !!it.id]];
     $("#mi-tabs", m).innerHTML = tabs.map(([n, t, on]) => `<button data-p="${n}" class="${passo === n ? "on" : ""}" ${on ? "" : "disabled"}>${t}</button>`).join("");
     $$("#mi-tabs [data-p]", m).forEach((b) => b.addEventListener("click", () => { passo = Number(b.dataset.p); desenhar(); }));
@@ -579,6 +774,7 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
     corpo.innerHTML = `
       ${produto ? `<div class="escolhido mb"><div><div class="small muted">Produto escolhido</div><b>${esc(produto.nome)}</b></div><span class="sp"></span>
         <button class="btn btn-sm btn-pri" id="p-seguir">Continuar</button></div>` : ""}
+      ${sug ? `<div class="aviso info mb">Este item vem da sugestão <b>${esc(sug.titulo)}</b>. Você pode trocar o produto (por exemplo, diesel em vez de gasolina) sem perder a referência de 2026.</div>` : ""}
       <label class="f"><span>O que a secretaria vai precisar?</span>
         <input class="inp" id="p-busca" placeholder="Digite o produto ou serviço: gasolina, papel A4, troca de óleo, tenda para evento..." autocomplete="off"></label>
       <div class="hint">Digite do jeito que você fala. O sistema procura produtos que outras secretarias já lançaram e sugere o certo.</div>
@@ -598,18 +794,43 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
         res.innerHTML = (lista.length ? `<div class="res">${lista.map((p, i) => `<button data-i="${i}">
             <div style="flex:1"><div class="t">${esc(p.nome)}${p.revisado ? "" : ` <span class="badge b-cinza">novo</span>`}</div>
             <div class="s">${p.termo && p.termo !== p.nome ? `Encontrado por "${esc(p.termo)}" · ` : ""}Unidade: ${esc(p.unidade_padrao)}</div></div>
+            ${candidatas(p.produto_id).length ? `<span class="badge b-warn">tem sugestão 2026</span>` : ""}
             <span class="badge b-azul">Escolher</span></button>`).join("")}</div>` : `<div class="hint">Nada encontrado no catálogo para "${esc(q)}".</div>`)
           + `<p class="small"><button class="btn btn-ghost btn-sm" id="p-cad">Não é nenhum destes? Cadastrar "${esc(q)}" como produto novo</button></p>`;
-        $$("[data-i]", res).forEach((b) => b.addEventListener("click", () => {
-          const p = lista[Number(b.dataset.i)];
-          produto = { id: p.produto_id, nome: p.nome, unidade_padrao: p.unidade_padrao };
-          if (!it.id || it.produto_id !== p.produto_id) it.unidade = p.unidade_padrao;
-          passo = 2; desenhar();
-        }));
+        $$("[data-i]", res).forEach((b) => b.addEventListener("click", () => escolherProduto(lista[Number(b.dataset.i)])));
         $("#p-cad", res).addEventListener("click", () => novoProduto(q));
       } catch (e) { res.innerHTML = `<div class="aviso err">${esc(erroMsg(e))}</div>`; }
     }, 280);
     inp.addEventListener("input", buscar);
+  }
+  // sugestões de 2026 ainda não analisadas para o mesmo produto
+  function candidatas(produtoId) {
+    if (it.id || sug || compras) return [];
+    return (S.sugs || []).filter((s) => s.situacao === "pendente" && s.produto_id === produtoId);
+  }
+  function escolherProduto(p) {
+    const cand = candidatas(p.produto_id);
+    if (cand.length) {
+      $("#p-res", m).innerHTML = `<div class="ref"><b>Já existe sugestão com base nos gastos de 2026 para ${esc(p.nome)}:</b>
+        ${cand.map((s) => `<div class="row" style="margin-top:10px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(s.titulo)}</b>
+            <div class="small muted">${mesesBarras(s.meses)}Gasto em 2026: ${brl0(s.valor_2026)} · Sugestão ${S.ano}: ${s.padrao === "pontual" ? "zero" : brl0(s.valor_sugerido)}</div></div>
+            <button class="btn btn-sm btn-pri" data-usar="${s.id}">Usar esta sugestão</button></div>`).join("")}
+        <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn btn-sm" id="p-sem">Lançar sem usar a sugestão</button></div></div>`;
+      $$("[data-usar]", m).forEach((b) => b.addEventListener("click", () => {
+        const s = cand.find((x) => x.id == b.dataset.usar);
+        Object.assign(it, itemDaSugestao(s));
+        sug = s; produto = { id: s.produto_id, nome: s.produto_nome || p.nome, unidade_padrao: s.produto_unidade || s.unidade };
+        passo = 2; desenhar();
+      }));
+      $("#p-sem", m).addEventListener("click", () => usarProduto(p));
+      return;
+    }
+    usarProduto(p);
+  }
+  function usarProduto(p) {
+    produto = { id: p.produto_id, nome: p.nome, unidade_padrao: p.unidade_padrao };
+    if (!sug && (!it.id || it.produto_id !== p.produto_id)) it.unidade = p.unidade_padrao;
+    passo = 2; desenhar();
   }
   function novoProduto(texto) {
     const box = $("#p-novo", m);
@@ -648,11 +869,23 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
   }
 
   // ---- passo 2: dados
+  function blocoReferencia() {
+    if (!sug) return "";
+    return `<div class="ref"><div class="row" style="gap:6px"><b>Referência de 2026</b><span class="tag">sugestão 2026</span>
+        <span class="sp"></span>${badge(SIT_SUG, sug.situacao)}</div>
+      <div class="lin"><div><span class="small muted">Gasto em 2026</span><br><b>${brl0(sug.valor_2026)}</b></div>
+        <div><span class="small muted">Sugestão ${S.ano}</span><br><b>${sug.padrao === "pontual" ? "zero" : brl0(sug.valor_sugerido)}</b></div>
+        <div style="flex:1;min-width:220px" class="small">${mesesBarras(sug.meses)}${esc(sug.detalhe || "")}<br>${esc(sug.calculo)}</div></div>
+      ${sug.aviso ? `<div class="small" style="color:var(--warn);margin-top:6px">${esc(sug.aviso)}</div>` : ""}
+      ${modo === "ajustar" && !it.id ? `<div class="small" style="margin-top:6px"><b>Ajuste a quantidade ou o valor unitário e explique o motivo da mudança.</b></div>` : ""}</div>`;
+  }
   function passoDados() {
     const ro = !editavel;
     const corpo = $("#mi-corpo", m);
     const dis = ro ? "disabled" : "";
+    const semQtdSug = sug && sug.quantidade_sugerida == null && sug.valor_sugerido > 0;
     corpo.innerHTML = `
+      ${blocoReferencia()}
       ${produto ? `<div class="escolhido mb"><div><div class="small muted">Produto ou serviço</div><b>${esc(produto.nome)}</b></div></div>` : ""}
       <label class="f"><span>Especificação <em>*</em></span>
         <textarea class="inp" id="d-esp" ${dis} placeholder="Descreva o que exatamente será comprado: características, tamanho, modelo, requisitos.">${esc(it.especificacao || "")}</textarea>
@@ -662,7 +895,12 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
         <label class="f"><span>Quantidade para ${S.ano} <em>*</em></span><input class="inp" id="d-qtd" inputmode="decimal" ${dis} value="${esc(editNum(it.quantidade))}"></label>
         <label class="f"><span>Valor unitário estimado (R$) <em>*</em></span><input class="inp" id="d-vu" inputmode="decimal" ${dis} value="${esc(editNum(it.valor_unitario, 2))}" placeholder="0,00"></label>
       </div>
+      ${semQtdSug && !ro ? `<div class="hint" style="margin:-8px 0 10px">Informe o valor unitário e clique em
+        <button class="btn btn-ghost btn-sm" id="d-calcq" type="button">calcular a quantidade pela sugestão</button> (${brl(sug.valor_sugerido)} ÷ valor unitário).</div>` : ""}
       <div class="aviso info" style="margin:-4px 0 14px" id="d-total"></div>
+      ${sug ? `<label class="f" id="d-motivo-l" style="display:none"><span>Por que o valor mudou em relação à sugestão? <em>*</em></span>
+        <textarea class="inp" id="d-motivo" ${dis}>${esc(it.motivo_ajuste || "")}</textarea>
+        <div class="hint">Ex.: abertura de nova unidade, mais vagas de acolhimento, reajuste do contrato, compra de 2026 que não se repete. Este motivo entra na memória de cálculo.</div></label>` : ""}
       <div class="fg3">
         <label class="f"><span>Mês em que vai precisar <em>*</em></span><select class="inp" id="d-mes" ${dis}><option value="">Escolha</option>
           ${MESES.slice(1).map((n, i) => `<option value="${i + 1}" ${it.mes_previsto === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -680,12 +918,23 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
       <div class="aviso warn" id="d-aviso-cot" style="display:none;margin-top:0">Na cotação com fornecedores, a circular de Compras exige: justificar a escolha dos fornecedores, pedido formal de cotação (e-mail), propostas completas e assinadas, e análise crítica dos preços com memória de cálculo. Três orçamentos sozinhos não bastam.</div>`;
     const atualizarTotal = () => {
       const q = parseBR($("#d-qtd").value), v = parseBR($("#d-vu").value);
-      $("#d-total").innerHTML = isFinite(q) && isFinite(v) ? `Valor total estimado: <b>${brl(Math.round(q * v * 100) / 100)}</b>` : "Informe quantidade e valor unitário para ver o total.";
+      const ok = isFinite(q) && isFinite(v);
+      const tot = ok ? Math.round(q * v * 100) / 100 : NaN;
+      $("#d-total").innerHTML = ok ? `Valor total estimado: <b>${brl(tot)}</b>${sug ? " · " + difTexto(tot, Number(sug.valor_sugerido)) : ""}`
+        : "Informe quantidade e valor unitário para ver o total.";
       $("#d-aviso-cot").style.display = $("#d-fonte").value === "cotacao_fornecedores" ? "" : "none";
+      if (sug) $("#d-motivo-l").style.display = ok && Math.abs(tot - Number(sug.valor_sugerido)) >= tolSug(sug) ? "" : "none";
     };
     ["#d-qtd", "#d-vu", "#d-fonte"].forEach((s) => $(s).addEventListener("input", atualizarTotal));
     $("#d-fonte").addEventListener("change", atualizarTotal);
+    $("#d-calcq")?.addEventListener("click", () => {
+      const v = parseBR($("#d-vu").value);
+      if (!(v > 0)) { $("#d-vu").focus(); return toast("Informe primeiro o valor unitário.", "err"); }
+      $("#d-qtd").value = editNum(Math.round(Number(sug.valor_sugerido) / v));
+      atualizarTotal();
+    });
     atualizarTotal();
+    if (!ro && (modo === "ajustar" || (sug && it.quantidade == null)) && !it.id) setTimeout(() => (it.quantidade == null ? $("#d-qtd") : $("#d-vu")).focus(), 50);
     $("#mi-ft", m).innerHTML = ro ? `<button class="btn" data-fechar>Fechar</button>`
       : `<button class="btn" data-fechar>Cancelar</button><button class="btn btn-pri" id="d-salvar">Salvar e ir para a justificativa</button>`;
     $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
@@ -708,17 +957,37 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
     if (!campos.prioridade) falta.push("prioridade");
     if (campos.local_entrega.length < 3) falta.push("local de entrega");
     if (!campos.fonte_valor) falta.push("como chegou ao valor");
+    if (sug) {
+      const tot = Math.round(campos.quantidade * campos.valor_unitario * 100) / 100;
+      const mudouValor = Math.abs(tot - Number(sug.valor_sugerido)) >= tolSug(sug);
+      campos.motivo_ajuste = mudouValor ? $("#d-motivo").value.trim() : null;
+      if (mudouValor && (campos.motivo_ajuste || "").length < 5) falta.push("motivo da mudança em relação à sugestão");
+      // o motivo vai para a memória de cálculo (a IA usa as respostas do roteiro)
+      const r = { ...(it.respostas || {}) };
+      const base = (r.calculo_quantidade || "").split("\n").filter((l) => !l.startsWith(MARCA_AJUSTE)).join("\n").trim();
+      r.calculo_quantidade = campos.motivo_ajuste ? `${base}\n${MARCA_AJUSTE} ${campos.motivo_ajuste} (valor de ${brl(tot)}).`.trim() : base;
+      if (!it.id || JSON.stringify(r) !== JSON.stringify(it.respostas || {})) campos.respostas = r;
+      if (!it.id) campos.sugestao_id = sug.id;
+    }
     if (falta.length) return toast("Preencha: " + falta.join(", ") + ".", "err");
     try {
       const salvo = await S.api.salvarItem({ id: it.id, pca_id: it.pca_id, produto_id: produto.id, ...campos });
       Object.assign(it, salvo);
-      atualizarLista();
+      await atualizarLista();
+      if (sug) sug = sugPor(sug.id) || sug;
       toast("Item salvo.", "ok");
       passo = 3; desenhar();
     } catch (e) { toast(erroMsg(e), "err"); }
   }
 
-  // ---- passo 3: justificativa
+  // ---- passo 3: justificativa (só aprova depois que a IA validar o conteúdo atual)
+  function avisoSituacao() {
+    const sit = situacaoJust(it), pend = it.just_pendencias || [];
+    if (sit === "aprovada") return `<div class="aviso ok" style="margin-top:0">Justificativa aprovada${it.just_aprovada_em ? " em " + new Date(it.just_aprovada_em).toLocaleString("pt-BR") : ""}.</div>`;
+    if (sit === "validada") return `<div class="aviso ok" style="margin-top:0">Validada pela IA${it.just_validada_em ? " em " + new Date(it.just_validada_em).toLocaleString("pt-BR") : ""}. Revise e clique em <b>Aprovar justificativa</b>.</div>`;
+    return `<div class="aviso warn" style="margin-top:0">${pend.length ? "A IA apontou pontos para corrigir. Ajuste as respostas ou os textos e clique em <b>Validar com IA</b>."
+      : "Este conteúdo ainda não foi validado pela IA. Clique em <b>Validar com IA</b>: só é possível aprovar depois da validação."}</div>`;
+  }
   function passoJustificativa() {
     const ro = !editavel;
     const corpo = $("#mi-corpo", m);
@@ -726,10 +995,13 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
     const temTexto = TEXTOS.some(([k]) => it[k]);
     const pend = it.just_pendencias || [];
     corpo.innerHTML = `
-      <div class="row mb">${badge(STATUS_JUST, it.just_status)}<span class="small muted">${esc(produto?.nome || "")} · ${numBR(it.quantidade)} ${esc(it.unidade)} · ${brl(it.valor_total)}</span></div>
+      <div class="row mb">${badgeJust(it)}<span class="small muted">${esc(produto?.nome || "")} · ${numBR(it.quantidade)} ${esc(it.unidade)} · ${brl(it.valor_total)}</span></div>
       ${compras ? blocoCompras() : ""}
+      ${sug && compras ? blocoReferencia() : ""}
+      ${temTexto ? `<div id="j-sit" class="mb">${avisoSituacao()}</div>` : ""}
       <details ${temTexto ? "" : "open"} id="j-roteiro" class="mb"><summary style="cursor:pointer;font-weight:600">Roteiro de perguntas (base da justificativa)</summary>
-        <p class="small muted">Responda com fatos e números da sua secretaria. A IA usa só o que você escrever: ela não inventa dados.</p>
+        <p class="small muted">Responda com fatos e números da sua secretaria. A IA usa só o que você escrever: ela não inventa dados.
+          ${sug ? "A pergunta sobre a quantidade já veio preenchida com a referência de 2026; complete se precisar." : ""}</p>
         ${PERGUNTAS.map(([k, p, obr, ex]) => `<label class="f"><span>${esc(p)} ${obr ? "<em>*</em>" : ""}</span>
           <textarea class="inp" data-r="${k}" ${dis}>${esc(it.respostas[k] || "")}</textarea>${ex ? `<div class="hint">${esc(ex)}</div>` : ""}</label>`).join("")}
       </details>
@@ -737,27 +1009,52 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
           ${pend.map((x) => `<li><b>${esc(CAMPO_PEND[x.campo] || x.campo)}:</b> ${esc(x.problema)} <i>${esc(x.como_resolver)}</i></li>`).join("")}</ul></div>` : ""}
       ${temTexto ? TEXTOS.map(([k, t, h]) => `<label class="f texto-ia"><span>${esc(t)}</span>
           <textarea class="inp" data-t="${k}" ${dis} style="min-height:110px">${esc(it[k] || "")}</textarea>${h ? `<div class="hint">${esc(h)}</div>` : ""}</label>`).join("")
-        : `<div class="aviso info">Depois de responder o roteiro, clique em <b>Gerar justificativa com IA</b>. Você revisa e ajusta o texto antes de aprovar.</div>`}
-      ${it.just_status === "aprovada" && it.just_aprovada_em ? `<p class="small muted">Aprovada em ${new Date(it.just_aprovada_em).toLocaleString("pt-BR")}.</p>` : ""}`;
+        : `<div class="aviso info">Depois de responder o roteiro, clique em <b>Gerar justificativa com IA</b>. Você revisa e ajusta o texto; a IA valida e só então dá para aprovar.</div>`}`;
     const ft = $("#mi-ft", m);
     if (ro) {
       ft.innerHTML = `<button class="btn" data-fechar>Fechar</button>`;
     } else {
+      const aprovada = it.just_status === "aprovada";
       ft.innerHTML = `<button class="btn" data-fechar>Fechar</button>
         <button class="btn" id="j-gerar">${temTexto ? "Gerar de novo com IA" : "Gerar justificativa com IA"}</button>
-        ${temTexto ? `<button class="btn" id="j-salvar">Salvar textos</button>
-          <button class="btn btn-ok" id="j-aprovar" ${it.just_status === "aprovada" ? "disabled" : ""}>Aprovar justificativa</button>` : ""}`;
+        ${temTexto ? `<button class="btn" id="j-salvar">Salvar rascunho</button>
+          ${aprovada ? "" : `<button class="btn btn-pri" id="j-validar">Validar com IA</button>`}
+          <button class="btn btn-ok" id="j-aprovar" ${!aprovada && it.just_validada ? "" : "disabled"}
+            title="${aprovada ? "Já aprovada" : it.just_validada ? "Aprovar a justificativa" : "Valide com a IA antes de aprovar"}">Aprovar justificativa</button>` : ""}`;
       $("#j-gerar").addEventListener("click", (ev) => comBotao(ev.currentTarget, gerar));
-      $("#j-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => salvarTextos(false)));
-      $("#j-aprovar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, () => salvarTextos(true)));
+      $("#j-salvar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, salvarRascunho));
+      $("#j-validar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, validar));
+      $("#j-aprovar")?.addEventListener("click", (ev) => comBotao(ev.currentTarget, aprovar));
+      // qualquer mudança no conteúdo exige nova validação
+      $$("[data-r],[data-t]", m).forEach((t) => t.addEventListener("input", () => {
+        if (!mudou(lerConteudo())) return;
+        const b = $("#j-aprovar", m); if (b) { b.disabled = true; b.title = "Você alterou o conteúdo: valide de novo com a IA"; }
+        const sit = $("#j-sit", m);
+        if (sit && !sit.dataset.sujo) { sit.dataset.sujo = "1"; sit.innerHTML = `<div class="aviso warn" style="margin-top:0">Você alterou o conteúdo. Clique em <b>Validar com IA</b> antes de aprovar.</div>`; }
+      }));
     }
     $$("[data-fechar]", m).forEach((b) => b.addEventListener("click", fecharModal));
     if (compras) ligarBlocoCompras();
   }
-  const lerRespostas = () => { const r = {}; $$("[data-r]", m).forEach((t) => { if (t.value.trim()) r[t.dataset.r] = t.value.trim(); }); return r; };
+  const lerConteudo = () => {
+    const respostas = {};
+    $$("[data-r]", m).forEach((t) => { if (t.value.trim()) respostas[t.dataset.r] = t.value.trim(); });
+    const c = { respostas };
+    $$("[data-t]", m).forEach((t) => { c[t.dataset.t] = t.value.trim(); });
+    return c;
+  };
+  const mudou = (c) => JSON.stringify(c.respostas) !== JSON.stringify(it.respostas || {})
+    || TEXTOS.some(([k]) => k in c && (c[k] || "") !== (it[k] || ""));
+  async function salvarConteudoSeMudou() {
+    const c = lerConteudo();
+    if (!mudou(c)) return false;
+    Object.assign(it, await S.api.salvarItem({ id: it.id, ...c }));
+    await atualizarLista();
+    return true;
+  }
   async function gerar() {
-    const r = lerRespostas();
-    const falta = PERGUNTAS.filter(([k, , obr]) => obr && (r[k] || "").length < 10).map(([, p]) => p.split("?")[0] + "?");
+    const r = lerConteudo().respostas;
+    const falta = PERGUNTAS.filter(([k, , obr]) => obr && (r[k] || "").length < 10);
     if (falta.length) { $("#j-roteiro").open = true; return toast("Responda as perguntas obrigatórias (*) com mais detalhes.", "err"); }
     try {
       if (JSON.stringify(r) !== JSON.stringify(it.respostas || {})) {
@@ -766,32 +1063,42 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
       toast("Gerando a justificativa... pode levar alguns segundos.");
       const res = await S.api.gerarJustificativa(it.id);
       Object.assign(it, res.item);
-      atualizarLista();
-      toast("Texto gerado. Revise, ajuste e aprove.", "ok");
+      await atualizarLista();
+      const n = (it.just_pendencias || []).length;
+      toast(it.just_validada ? "Texto gerado e validado pela IA. Revise e aprove." : `Texto gerado com ${n} ponto(s) para corrigir. Ajuste e valide com a IA.`, it.just_validada ? "ok" : "");
       passoJustificativa();
     } catch (e) { toast(erroMsg(e), "err"); }
   }
-  async function salvarTextos(aprovar) {
-    const campos = { respostas: lerRespostas() };
-    $$("[data-t]", m).forEach((t) => { campos[t.dataset.t] = t.value.trim(); });
-    if (aprovar) {
-      const vazio = TEXTOS.filter(([k]) => (campos[k] || "").length < 20).map(([, t]) => t);
-      if (vazio.length) return toast("Complete os textos: " + vazio.join(", ") + ".", "err");
-      if (TEXTOS.some(([k]) => /\[COMPLETAR/i.test(campos[k] || ""))) return toast("Ainda há trechos marcados com [COMPLETAR]. Preencha antes de aprovar.", "err");
-      const pend = it.just_pendencias || [];
-      if (pend.length && !await confirmar("Aprovar com pendências?",
-        `A revisão apontou <b>${pend.length} ponto(s)</b> para completar. Confirme que você já ajustou os textos ou que eles não se aplicam.`, { ok: "Aprovar mesmo assim" })) return;
-      campos.just_pendencias = [];
-    } else if (it.just_status === "aprovada" && TEXTOS.some(([k]) => (campos[k] || "") !== (it[k] || ""))) {
-      campos.just_status = "gerada";   // texto mudou depois de aprovado: precisa aprovar de novo
-    }
+  async function validar() {
+    const c = lerConteudo();
+    const vazio = TEXTOS.filter(([k]) => (c[k] || "").length < 20).map(([, t]) => t);
+    if (vazio.length) return toast("Complete os textos: " + vazio.join(", ") + ".", "err");
+    if (TEXTOS.some(([k]) => /\[COMPLETAR/i.test(c[k] || ""))) return toast("Ainda há trechos marcados com [COMPLETAR]. Preencha antes de validar.", "err");
     try {
-      // primeiro salva respostas e textos; depois aprova (para o banco não desfazer a aprovação)
-      Object.assign(it, await S.api.salvarItem({ id: it.id, ...campos }));
-      if (aprovar) Object.assign(it, await S.api.salvarItem({ id: it.id, just_status: "aprovada" }));
-      atualizarLista();
-      toast(aprovar ? "Justificativa aprovada." : "Textos salvos.", "ok");
-      if (aprovar) fecharModal(); else passoJustificativa();
+      await salvarConteudoSeMudou();
+      toast("Validando com a IA... pode levar alguns segundos.");
+      const res = await S.api.validarJustificativa(it.id);
+      Object.assign(it, res.item);
+      await atualizarLista();
+      toast(it.just_validada ? "Validada pela IA. Agora você pode aprovar." : "A IA apontou pontos para corrigir. Veja a lista e valide de novo.", it.just_validada ? "ok" : "err");
+      passoJustificativa();
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }
+  async function salvarRascunho() {
+    try {
+      const salvou = await salvarConteudoSeMudou();
+      toast(salvou ? "Rascunho salvo. Valide com a IA antes de aprovar." : "Nada foi alterado.", salvou ? "ok" : "");
+      passoJustificativa();
+    } catch (e) { toast(erroMsg(e), "err"); }
+  }
+  async function aprovar() {
+    if (mudou(lerConteudo())) return toast("Você alterou o conteúdo depois da validação. Clique em Validar com IA.", "err");
+    if (!it.just_validada) return toast("A IA ainda não validou esta justificativa.", "err");
+    try {
+      Object.assign(it, await S.api.salvarItem({ id: it.id, just_status: "aprovada" }));
+      await atualizarLista();
+      toast("Justificativa aprovada.", "ok");
+      fecharModal();
     } catch (e) { toast(erroMsg(e), "err"); }
   }
 
@@ -802,6 +1109,7 @@ function modalItem(itemOriginal, { editavel = true, compras = false } = {}) {
       <div class="fg"><label class="f"><span>Tipo de conta</span><select class="inp" id="c-tipo">${tipos.map((t) => `<option value="${t.id}" ${t.id === it.tipo_conta_id ? "selected" : ""}>${esc(t.nome)}</option>`).join("")}</select>
         <div class="hint">Segmento: ${esc(segPor(tipoPor(it.tipo_conta_id)?.segmento_id)?.nome || "")}</div></label>
       <label class="f"><span>Observação para a secretaria</span><textarea class="inp" id="c-obs">${esc(it.obs_compras || "")}</textarea></label></div>
+      ${it.motivo_ajuste ? `<p class="small"><b>Motivo do ajuste em relação a 2026:</b> ${esc(it.motivo_ajuste)}</p>` : ""}
       <div class="row"><span class="sp"></span><button class="btn btn-sm btn-pri" id="c-salvar">Salvar análise</button></div></div>`;
   }
   function ligarBlocoCompras() {
@@ -824,7 +1132,8 @@ function opcoesUnidade(sel) {
 // -----------------------------------------------------------------------------
 async function viewPainel(cont) {
   carregando(cont);
-  const [pcas, itens] = await Promise.all([S.api.pcas(S.ano), S.api.itensAno(S.ano)]);
+  const [pcas, itens, sugs] = await Promise.all([S.api.pcas(S.ano), S.api.itensAno(S.ano), S.api.sugestoes(S.ano)]);
+  S.sugsAno = sugs;
   const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
   const enviados = pcas.filter((p) => ["enviado", "aprovado"].includes(p.status)).length;
   cont.innerHTML = `
@@ -835,10 +1144,11 @@ async function viewPainel(cont) {
       const its = itens.filter((i) => i.orgao_id === o.id);
       const ap = its.filter((i) => i.just_status === "aprovada").length;
       const tot = its.reduce((s, i) => s + Number(i.valor_total || 0), 0);
+      const sg = sugs.filter((s) => s.orgao_id === o.id), sgOk = sg.filter((s) => s.situacao !== "pendente").length;
       return `<div class="card org-card" data-org="${o.id}">
         <div class="row" style="flex-wrap:nowrap">${tile(o)}<div class="nm">${esc(o.nome)}</div></div>
         <div class="row small">${p ? badge(STATUS_PCA, p.status) : `<span class="badge b-cinza">Não iniciado</span>`}<span class="sp"></span><b>${brl(tot)}</b></div>
-        <div class="small muted">${its.length} itens · ${ap} justificativas aprovadas</div>
+        <div class="small muted">${its.length} itens · ${ap} justificativas aprovadas${sg.length ? ` · sugestões 2026: ${sgOk} de ${sg.length} analisadas` : ""}</div>
         <div class="bar"><i style="width:${its.length ? Math.round(ap / its.length * 100) : 0}%"></i></div>
       </div>`; }).join("")}</div>`;
   $$("[data-org]", cont).forEach((c) => c.addEventListener("click", () => ir("orgao", { orgao: c.dataset.org })));
@@ -847,10 +1157,10 @@ async function viewPainel(cont) {
 async function viewOrgaoCompras(cont, orgaoId) {
   carregando(cont);
   const o = orgaoPor(orgaoId);
-  const pcas = await S.api.pcas(S.ano);
+  const [pcas, sugs] = await Promise.all([S.api.pcas(S.ano), S.api.sugestoes(S.ano, orgaoId)]);
   const pca = pcas.find((p) => p.orgao_id === orgaoId);
   const itens = pca ? await S.api.itens(pca.id) : [];
-  S.itensOrgao = itens;
+  S.itensOrgao = itens; S.sugsOrgao = sugs;
   const total = itens.reduce((s, i) => s + Number(i.valor_total || 0), 0);
   cont.innerHTML = `<p><button class="btn btn-ghost btn-sm" id="b-volta">← Todos os órgãos</button></p>
     <section class="card pad"><div class="hero">${tile(o)}<div><h1>${esc(o.nome)}</h1>
@@ -862,7 +1172,9 @@ async function viewOrgaoCompras(cont, orgaoId) {
     </div>
     ${pca?.obs_compras ? `<div class="aviso info">Última observação de Compras: ${esc(pca.obs_compras)}</div>` : ""}
     <div class="kpis"><div class="kpi"><span>Itens</span><b>${itens.length}</b></div><div class="kpi"><span>Total estimado</span><b>${brl(total)}</b></div>
-      <div class="kpi"><span>Justificativas aprovadas</span><b>${itens.filter((i) => i.just_status === "aprovada").length} de ${itens.length}</b></div></div></section>
+      <div class="kpi"><span>Justificativas aprovadas</span><b>${itens.filter((i) => i.just_status === "aprovada").length} de ${itens.length}</b></div>
+      ${sugs.length ? `<div class="kpi"><span>Sugestões de 2026 analisadas</span><b>${sugs.filter((s) => s.situacao !== "pendente").length} de ${sugs.length}</b></div>` : ""}</div></section>
+    ${sugs.length ? `<section class="card mt">${tabelaSugestoesCompras(sugs)}</section>` : ""}
     <section class="card mt">${itens.length ? tabelaItens(itens, false, true) : `<div class="vazio">Este órgão ainda não lançou itens.</div>`}</section>`;
   $("#b-volta").addEventListener("click", () => ir("inicio"));
   ligarTabelaItens(cont, itens, false, true);
@@ -875,6 +1187,23 @@ async function viewOrgaoCompras(cont, orgaoId) {
   $("#b-dev")?.addEventListener("click", () => analisar("devolvido", "Devolver para ajustes", "A secretaria poderá editar o PCA novamente. Explique o que precisa ser ajustado.", "Motivo da devolução"));
   $("#b-apr")?.addEventListener("click", () => analisar("aprovado", "Aprovar PCA", `Aprovar o PCA de <b>${esc(o.nome)}</b> (${itens.length} itens, ${brl(total)})?`, null));
   $("#b-reabrir")?.addEventListener("click", () => analisar("em_elaboracao", "Reabrir para edição", "A secretaria voltará a poder editar e precisará enviar de novo.", null));
+}
+
+// sugestões de 2026 x o que o órgão lançou para 2027
+function tabelaSugestoesCompras(sugs) {
+  const t26 = sugs.reduce((a, s) => a + Number(s.valor_2026 || 0), 0);
+  const tsg = sugs.reduce((a, s) => a + Number(s.valor_sugerido || 0), 0);
+  const tit = sugs.reduce((a, s) => a + Number(s.item_valor || 0), 0);
+  return `<div class="sug-hd"><div><h2 style="margin:0">Sugestões de 2026 × PCA ${S.ano}</h2>
+      <div class="small muted">Base: empenhos de ${esc(sugs[0]?.periodo || "")} do ${esc(fonteCurta(sugs[0]))}. Situação de cada sugestão e o motivo informado pela secretaria.</div></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Sugestão</th><th class="num">Gasto 2026</th><th class="num">Sugestão ${S.ano}</th><th class="num">Lançado</th>
+      <th>Situação</th><th>Motivo</th></tr></thead><tbody>
+    ${sugs.map((s) => `<tr><td><b>${esc(s.titulo)}</b><div class="small muted">${esc(PADRAO[s.padrao] || "")}</div></td>
+      <td class="num">${brl0(s.valor_2026)}</td><td class="num">${s.padrao === "pontual" ? "zero" : brl0(s.valor_sugerido)}</td>
+      <td class="num">${s.item_id ? `<b>${brl(s.item_valor)}</b><div class="small">${difTexto(Number(s.item_valor), Number(s.valor_sugerido))}</div>` : "-"}</td>
+      <td>${badge(SIT_SUG, s.situacao)}</td><td class="small">${esc(s.situacao === "dispensada" ? s.motivo_dispensa : s.motivo_ajuste || "")}</td></tr>`).join("")}
+    <tr><td><b>Total</b></td><td class="num"><b>${brl0(t26)}</b></td><td class="num"><b>${brl0(tsg)}</b></td><td class="num"><b>${brl(tit)}</b></td><td></td><td></td></tr>
+    </tbody></table></div>`;
 }
 
 // -----------------------------------------------------------------------------
@@ -908,15 +1237,19 @@ async function viewConsolidado(cont) {
       </tbody></table></div><div class="ft"><button class="btn" data-fechar>Fechar</button></div>`);
   }));
 }
-function exportarCSV(itens) {
+async function exportarCSV(itens) {
+  let sugs = S.sugsAno;
+  if (!sugs) { try { sugs = S.sugsAno = await S.api.sugestoes(S.ano); } catch (_) { sugs = []; } }
   const cab = ["Órgão", "Produto", "Especificação", "Unidade", "Quantidade", "Valor unitário", "Valor total", "Mês", "Forma", "Prioridade",
     "Local de entrega", "Fonte do valor", "Detalhe da fonte", "Tipo de conta", "Segmento", "Inciso art. 75", "Situação do PCA", "Justificativa",
+    "Origem", "Gasto 2026 (referência)", "Valor sugerido", "Motivo do ajuste",
     "Necessidade", "Objeto", "Memória de cálculo", "Estimativa do valor", "Solução escolhida", "Observação de Compras"];
   const n = (v, d = 2) => Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: 3, useGrouping: false });
-  const lin = itens.map((i) => { const t = tipoPor(i.tipo_conta_id), s = segPor(t?.segmento_id); return [
+  const lin = itens.map((i) => { const t = tipoPor(i.tipo_conta_id), s = segPor(t?.segmento_id), sg = sugs.find((x) => x.id === i.sugestao_id); return [
     orgaoPor(i.orgao_id)?.nome, i.produtos?.nome, i.especificacao, i.unidade, n(i.quantidade, 0), n(i.valor_unitario), n(i.valor_total),
     MESES[i.mes_previsto] || "", FORMAS[i.periodicidade] || "", PRIORIDADES[i.prioridade] || "", i.local_entrega, FONTES[i.fonte_valor] || "",
-    i.fonte_valor_detalhe, t?.nome, s?.nome, s?.inciso_art75 || "", STATUS_PCA[i.pca?.status]?.[0] || "", STATUS_JUST[i.just_status]?.[0] || "",
+    i.fonte_valor_detalhe, t?.nome, s?.nome, s?.inciso_art75 || "", STATUS_PCA[i.pca?.status]?.[0] || "", STATUS_JUST[situacaoJust(i)]?.[0] || "",
+    sg ? "Sugestão de 2026: " + sg.titulo : "Lançado pela secretaria", sg ? n(sg.valor_2026) : "", sg ? n(sg.valor_sugerido) : "", i.motivo_ajuste || "",
     i.just_necessidade, i.just_objeto, i.just_memoria_calculo, i.just_estimativa_valor, i.just_solucao, i.obs_compras]; });
   const csv = "﻿" + [cab, ...lin].map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a");
